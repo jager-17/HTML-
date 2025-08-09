@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>table</title>
+    <style>
+        body {
+            background-color: beige;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+        }
+        td, th {
+            border: 1px solid black;
+            padding: 10px;
+        }
+        th {
+            color: red;
+        }
+
+        td {
+            color: #fff;
+        }
+
+        tr:nth-child(odd) {
+            background-color: #313131;
+        }
+    </style>
+</head>
+<body>
+    <table>
+        <colgroup>
+            <col span="2" style="background-color: cadetblue;"/>
+        </colgroup>
+        <thead>
+        <tr>
+            <th>country</th>
+            <th>country code</th>
+            <th>email</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td>India</td>
+            <td>IN</td>
+            <td>India@google.com</td>
+        </tr>
+        <tr>
+            <td>USA</td>
+            <td>US</td>
+            <td>America@google.com</td>
+        </tr>
+        <tr>
+            <td>Russia</td>
+            <td>RUS</td>
+            <td>Russia@google.com</td>
+        </tr>
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3" style="background-color: red;">
+                     all The data is used as example</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    
+</body>
+</html>
