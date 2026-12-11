@@ -1,140 +1,95 @@
 
-<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+package com.flightreservation.model;
 
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>Flight Reservation System</title>
+public class Flight {
 
-    <style>
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background-color: #f2f6fc;
-        }
+    private Long flightId;
+    private String flightNumber;
+    private String source;
+    private String destination;
+    private String departureTime;
+    private String arrivalTime;
+    private int capacity;
+    private double pricePerSeat;
 
-        .navbar {
-            background-color: #142d4e;
-            color: white;
-            padding: 18px 50px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
+    public Flight() {
+    }
 
-        .navbar h2 {
-            margin: 0;
-        }
+    public Flight(Long flightId, String flightNumber, String source,
+                  String destination, String departureTime,
+                  String arrivalTime, int capacity, double pricePerSeat) {
 
-        .navbar a {
-            color: white;
-            text-decoration: none;
-            margin-left: 20px;
-        }
+        this.flightId = flightId;
+        this.flightNumber = flightNumber;
+        this.source = source;
+        this.destination = destination;
+        this.departureTime = departureTime;
+        this.arrivalTime = arrivalTime;
+        this.capacity = capacity;
+        this.pricePerSeat = pricePerSeat;
+    }
 
-        .container {
-            width: 70%;
-            margin: 90px auto;
-            text-align: center;
-        }
+    public Long getFlightId() {
+        return flightId;
+    }
 
-        .container h1 {
-            color: #142d4e;
-            font-size: 34px;
-        }
+    public void setFlightId(Long flightId) {
+        this.flightId = flightId;
+    }
 
-        .container p {
-            color: #555;
-            margin-bottom: 35px;
-        }
+    public String getFlightNumber() {
+        return flightNumber;
+    }
 
-        .search-box {
-            background-color: white;
-            padding: 35px;
-            border-radius: 10px;
-            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
-        }
+    public void setFlightNumber(String flightNumber) {
+        this.flightNumber = flightNumber;
+    }
 
-        .search-box form {
-            display: flex;
-            gap: 15px;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
+    public String getSource() {
+        return source;
+    }
 
-        .search-box input {
-            padding: 13px;
-            width: 30%;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-            box-sizing: border-box;
-        }
+    public void setSource(String source) {
+        this.source = source;
+    }
 
-        .search-box button {
-            padding: 13px 25px;
-            background-color: #1769aa;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
+    public String getDestination() {
+        return destination;
+    }
 
-        .search-box button:hover {
-            background-color: #104d80;
-        }
+    public void setDestination(String destination) {
+        this.destination = destination;
+    }
 
-        .footer {
-            text-align: center;
-            padding: 20px;
-            color: #666;
-        }
-    </style>
-</head>
+    public String getDepartureTime() {
+        return departureTime;
+    }
 
-<body>
+    public void setDepartureTime(String departureTime) {
+        this.departureTime = departureTime;
+    }
 
-    <div class="navbar">
-        <h2>Flight Reservation</h2>
+    public String getArrivalTime() {
+        return arrivalTime;
+    }
 
-        <div>
-            <a href="${pageContext.request.contextPath}/login">Login</a>
-            <a href="${pageContext.request.contextPath}/signup">Sign Up</a>
-        </div>
-    </div>
+    public void setArrivalTime(String arrivalTime) {
+        this.arrivalTime = arrivalTime;
+    }
 
-    <div class="container">
+    public int getCapacity() {
+        return capacity;
+    }
 
-        <h1>Find Your Next Flight</h1>
+    public void setCapacity(int capacity) {
+        this.capacity = capacity;
+    }
 
-        <p>Search flights and plan your journey with us.</p>
+    public double getPricePerSeat() {
+        return pricePerSeat;
+    }
 
-        <div class="search-box">
-
-            <form action="${pageContext.request.contextPath}/searchFlights"
-                  method="get">
-
-                <input type="text"
-                       name="source"
-                       placeholder="Enter Source"
-                       required>
-
-                <input type="text"
-                       name="destination"
-                       placeholder="Enter Destination"
-                       required>
-
-                <button type="submit">Search Flights</button>
-
-            </form>
-
-        </div>
-
-    </div>
-
-    <div class="footer">
-        <p>Flight Reservation System</p>
-    </div>
-
-</body>
-</html>
+    public void setPricePerSeat(double pricePerSeat) {
+        this.pricePerSeat = pricePerSeat;
+    }
+}
