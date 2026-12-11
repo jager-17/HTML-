@@ -1,88 +1,75 @@
 
-package com.flightreservation.model;
+package com.flightreservation.dao.impl;
 
-import java.sql.Date;
+import java.util.List;
 
-public class Ticket {
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
 
-    private Long pnrNo;
-    private Long bookingId;
-    private String passengerName;
-    private String gender;
-    private int age;
-    private Date journeyDate;
-    private String seatNo;
+import com.flightreservation.dao.UserDAO;
+import com.flightreservation.model.User;
 
-    // Default Constructor
-    public Ticket() {
+@Repository
+public class UserDAOImpl implements UserDAO {
+
+    private final JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    public UserDAOImpl(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
     }
 
-    // Parameterized Constructor
-    public Ticket(Long pnrNo, Long bookingId, String passengerName,
-                  String gender, int age, Date journeyDate, String seatNo) {
+    @Override
+    public int saveUser(User user) {
 
-        this.pnrNo = pnrNo;
-        this.bookingId = bookingId;
-        this.passengerName = passengerName;
-        this.gender = gender;
-        this.age = age;
-        this.journeyDate = journeyDate;
-        this.seatNo = seatNo;
+        String sql = "INSERT INTO users (email, password, role) VALUES (?, ?, ?)";
+
+        return jdbcTemplate.update(
+            sql,
+            user.getEmail(),
+            user.getPassword(),
+            user.getRole()
+        );
     }
 
-    public Long getPnrNo() {
-        return pnrNo;
+    @Override
+    public User findByEmail(String email) {
+
+        String sql = "SELECT * FROM users WHERE email = ?";
+
+        List<User> users = jdbcTemplate.query(sql, (rs, rowNum) -> {
+
+            User user = new User();
+
+            user.setUserId(rs.getLong("user_id"));
+            user.setEmail(rs.getString("email"));
+            user.setPassword(rs.getString("password"));
+            user.setRole(rs.getString("role"));
+
+            return user;
+        }, email);
+
+        return users.isEmpty() ? null : users.get(0);
     }
 
-    public void setPnrNo(Long pnrNo) {
-        this.pnrNo = pnrNo;
-    }
+    @Override
+    public User findById(Long userId) {
 
-    public Long getBookingId() {
-        return bookingId;
-    }
+        String sql = "SELECT * FROM users WHERE user_id = ?";
 
-    public void setBookingId(Long bookingId) {
-        this.bookingId = bookingId;
-    }
+        List<User> users = jdbcTemplate.query(sql, (rs, rowNum) -> {
 
-    public String getPassengerName() {
-        return passengerName;
-    }
+            User user = new User();
 
-    public void setPassengerName(String passengerName) {
-        this.passengerName = passengerName;
-    }
+            user.setUserId(rs.getLong("user_id"));
+            user.setEmail(rs.getString("email"));
+            user.setPassword(rs.getString("password"));
+            user.setRole(rs.getString("role"));
 
-    public String getGender() {
-        return gender;
-    }
+            return user;
+        }, userId);
 
-    public void setGender(String gender) {
-        this.gender = gender;
-    }
-
-    public int getAge() {
-        return age;
-    }
-
-    public void setAge(int age) {
-        this.age = age;
-    }
-
-    public Date getJourneyDate() {
-        return journeyDate;
-    }
-
-    public void setJourneyDate(Date journeyDate) {
-        this.journeyDate = journeyDate;
-    }
-
-    public String getSeatNo() {
-        return seatNo;
-    }
-
-    public void setSeatNo(String seatNo) {
-        this.seatNo = seatNo;
+        return users.isEmpty() ? null : users.get(0);
     }
 }
