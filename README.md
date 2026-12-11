@@ -1,12 +1,30 @@
-package com.flightreservation.service;
+package com.flightreservation.service.impl;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.flightreservation.dao.UserDAO;
 import com.flightreservation.model.User;
+import com.flightreservation.service.UserService;
 
-public interface UserService {
+@Service
+public class UserServiceImpl implements UserService {
 
-    int saveUser(User user);
+    @Autowired
+    private UserDAO userDAO;
 
-    User findByEmail(String email);
+    @Override
+    public int saveUser(User user) {
+        return userDAO.saveUser(user);
+    }
 
-    User findById(Long userId);
+    @Override
+    public User findByEmail(String email) {
+        return userDAO.findByEmail(email);
+    }
+
+    @Override
+    public User findById(Long userId) {
+        return userDAO.findById(userId);
+    }
 }
