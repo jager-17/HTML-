@@ -1,23 +1,7 @@
-package com.flightreservation.form;
+ALTER TABLE flights
+ADD COLUMN journey_date DATE NULL,
+ADD COLUMN available_seats INT NOT NULL DEFAULT 20;
 
-public class BookingForm {
 
-    private Long flightId;
-    private int passengerCount;
-
-    public Long getFlightId() {
-        return flightId;
-    }
-
-    public void setFlightId(Long flightId) {
-        this.flightId = flightId;
-    }
-
-    public int getPassengerCount() {
-        return passengerCount;
-    }
-
-    public void setPassengerCount(int passengerCount) {
-        this.passengerCount = passengerCount;
-    }
-}
+flight.setJourneyDate(rs.getDate("journey_date"));
+flight.setAvailableSeats(rs.getInt("available_seats"));
