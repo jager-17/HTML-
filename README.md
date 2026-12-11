@@ -1,33 +1,41 @@
 
 package com.flightreservation.model;
 
-import java.math.BigDecimal;
-import java.sql.Timestamp;
+import java.sql.Date;
 
-public class Booking {
+public class Ticket {
 
+    private Long pnrNo;
     private Long bookingId;
-    private Long userId;
-    private Long flightId;
-    private Timestamp bookingDate;
-    private BigDecimal totalAmount;
-    private String bookingStatus;
+    private String passengerName;
+    private String gender;
+    private int age;
+    private Date journeyDate;
+    private String seatNo;
 
     // Default Constructor
-    public Booking() {
+    public Ticket() {
     }
 
     // Parameterized Constructor
-    public Booking(Long bookingId, Long userId, Long flightId,
-                   Timestamp bookingDate, BigDecimal totalAmount,
-                   String bookingStatus) {
+    public Ticket(Long pnrNo, Long bookingId, String passengerName,
+                  String gender, int age, Date journeyDate, String seatNo) {
 
+        this.pnrNo = pnrNo;
         this.bookingId = bookingId;
-        this.userId = userId;
-        this.flightId = flightId;
-        this.bookingDate = bookingDate;
-        this.totalAmount = totalAmount;
-        this.bookingStatus = bookingStatus;
+        this.passengerName = passengerName;
+        this.gender = gender;
+        this.age = age;
+        this.journeyDate = journeyDate;
+        this.seatNo = seatNo;
+    }
+
+    public Long getPnrNo() {
+        return pnrNo;
+    }
+
+    public void setPnrNo(Long pnrNo) {
+        this.pnrNo = pnrNo;
     }
 
     public Long getBookingId() {
@@ -38,43 +46,43 @@ public class Booking {
         this.bookingId = bookingId;
     }
 
-    public Long getUserId() {
-        return userId;
+    public String getPassengerName() {
+        return passengerName;
     }
 
-    public void setUserId(Long userId) {
-        this.userId = userId;
+    public void setPassengerName(String passengerName) {
+        this.passengerName = passengerName;
     }
 
-    public Long getFlightId() {
-        return flightId;
+    public String getGender() {
+        return gender;
     }
 
-    public void setFlightId(Long flightId) {
-        this.flightId = flightId;
+    public void setGender(String gender) {
+        this.gender = gender;
     }
 
-    public Timestamp getBookingDate() {
-        return bookingDate;
+    public int getAge() {
+        return age;
     }
 
-    public void setBookingDate(Timestamp bookingDate) {
-        this.bookingDate = bookingDate;
+    public void setAge(int age) {
+        this.age = age;
     }
 
-    public BigDecimal getTotalAmount() {
-        return totalAmount;
+    public Date getJourneyDate() {
+        return journeyDate;
     }
 
-    public void setTotalAmount(BigDecimal totalAmount) {
-        this.totalAmount = totalAmount;
+    public void setJourneyDate(Date journeyDate) {
+        this.journeyDate = journeyDate;
     }
 
-    public String getBookingStatus() {
-        return bookingStatus;
+    public String getSeatNo() {
+        return seatNo;
     }
 
-    public void setBookingStatus(String bookingStatus) {
-        this.bookingStatus = bookingStatus;
+    public void setSeatNo(String seatNo) {
+        this.seatNo = seatNo;
     }
 }
