@@ -1,34 +1,140 @@
 
-<?xml version="1.0" encoding="UTF-8"?>
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
-<beans xmlns="http://www.springframework.org/schema/beans"
-       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-       xmlns:context="http://www.springframework.org/schema/context"
-       xmlns:mvc="http://www.springframework.org/schema/mvc"
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Flight Reservation System</title>
 
-       xsi:schemaLocation="
-       http://www.springframework.org/schema/beans
-       https://www.springframework.org/schema/beans/spring-beans.xsd
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f2f6fc;
+        }
 
-       http://www.springframework.org/schema/context
-       https://www.springframework.org/schema/context/spring-context.xsd
+        .navbar {
+            background-color: #142d4e;
+            color: white;
+            padding: 18px 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
 
-       http://www.springframework.org/schema/mvc
-       https://www.springframework.org/schema/mvc/spring-mvc.xsd">
+        .navbar h2 {
+            margin: 0;
+        }
 
-    <!-- Scan Controller Package -->
-    <context:component-scan base-package="com.flightreservation.controller"/>
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+        }
 
-    <!-- Enable Spring MVC Annotations -->
-    <mvc:annotation-driven/>
+        .container {
+            width: 70%;
+            margin: 90px auto;
+            text-align: center;
+        }
 
-    <!-- JSP View Resolver -->
-    <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
+        .container h1 {
+            color: #142d4e;
+            font-size: 34px;
+        }
 
-        <property name="prefix" value="/WEB-INF/views/"/>
+        .container p {
+            color: #555;
+            margin-bottom: 35px;
+        }
 
-        <property name="suffix" value=".jsp"/>
+        .search-box {
+            background-color: white;
+            padding: 35px;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
+        }
 
-    </bean>
+        .search-box form {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
 
-</beans>
+        .search-box input {
+            padding: 13px;
+            width: 30%;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        .search-box button {
+            padding: 13px 25px;
+            background-color: #1769aa;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .search-box button:hover {
+            background-color: #104d80;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="navbar">
+        <h2>Flight Reservation</h2>
+
+        <div>
+            <a href="${pageContext.request.contextPath}/login">Login</a>
+            <a href="${pageContext.request.contextPath}/signup">Sign Up</a>
+        </div>
+    </div>
+
+    <div class="container">
+
+        <h1>Find Your Next Flight</h1>
+
+        <p>Search flights and plan your journey with us.</p>
+
+        <div class="search-box">
+
+            <form action="${pageContext.request.contextPath}/searchFlights"
+                  method="get">
+
+                <input type="text"
+                       name="source"
+                       placeholder="Enter Source"
+                       required>
+
+                <input type="text"
+                       name="destination"
+                       placeholder="Enter Destination"
+                       required>
+
+                <button type="submit">Search Flights</button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <div class="footer">
+        <p>Flight Reservation System</p>
+    </div>
+
+</body>
+</html>
