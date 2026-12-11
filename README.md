@@ -1,21 +1,46 @@
 
-package com.flightreservation.service;
+package com.flightreservation.service.impl;
 
 import java.sql.Date;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.flightreservation.dao.FlightDAO;
 import com.flightreservation.model.Flight;
+import com.flightreservation.service.FlightService;
 
-public interface FlightService {
+@Service
+public class FlightServiceImpl implements FlightService {
 
-    int saveFlight(Flight flight);
+    @Autowired
+    private FlightDAO flightDAO;
 
-    Flight findById(Long flightId);
+    @Override
+    public int saveFlight(Flight flight) {
+        return flightDAO.saveFlight(flight);
+    }
 
-    List<Flight> findAllFlights();
+    @Override
+    public Flight findById(Long flightId) {
+        return flightDAO.findById(flightId);
+    }
 
-    List<Flight> searchFlights(
-            String source, String destination, Date journeyDate);
+    @Override
+    public List<Flight> findAllFlights() {
+        return flightDAO.findAllFlights();
+    }
 
-    int updateAvailableSeats(Long flightId, int seats);
+    @Override
+    public List<Flight> searchFlights(
+            String source, String destination, Date journeyDate) {
+
+        return flightDAO.searchFlights(source, destination, journeyDate);
+    }
+
+    @Override
+    public int updateAvailableSeats(Long flightId, int seats) {
+        return flightDAO.updateAvailableSeats(flightId, seats);
+    }
 }
