@@ -4,8 +4,7 @@
 <beans xmlns="http://www.springframework.org/schema/beans"
        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xmlns:context="http://www.springframework.org/schema/context"
-       xmlns:tx="http://www.springframework.org/schema/tx"
-       xmlns:jdbc="http://www.springframework.org/schema/jdbc"
+       xmlns:mvc="http://www.springframework.org/schema/mvc"
 
        xsi:schemaLocation="
        http://www.springframework.org/schema/beans
@@ -14,48 +13,22 @@
        http://www.springframework.org/schema/context
        https://www.springframework.org/schema/context/spring-context.xsd
 
-       http://www.springframework.org/schema/tx
-       https://www.springframework.org/schema/tx/spring-tx.xsd
+       http://www.springframework.org/schema/mvc
+       https://www.springframework.org/schema/mvc/spring-mvc.xsd">
 
-       http://www.springframework.org/schema/jdbc
-       https://www.springframework.org/schema/jdbc/spring-jdbc.xsd">
+    <!-- Scan Controller Package -->
+    <context:component-scan base-package="com.flightreservation.controller"/>
 
-    <!-- Load database properties -->
-    <context:property-placeholder location="classpath:database.properties"/>
+    <!-- Enable Spring MVC Annotations -->
+    <mvc:annotation-driven/>
 
-    <!-- Scan Service and DAO packages -->
-    <context:component-scan base-package="com.flightreservation.service, com.flightreservation.dao"/>
+    <!-- JSP View Resolver -->
+    <bean class="org.springframework.web.servlet.view.InternalResourceViewResolver">
 
-    <!-- Database Configuration -->
+        <property name="prefix" value="/WEB-INF/views/"/>
 
-    <bean id="dataSource"
-          class="org.springframework.jdbc.datasource.DriverManagerDataSource">
-
-        <property name="driverClassName" value="${db.driver}"/>
-        <property name="url" value="${db.url}"/>
-        <property name="username" value="${db.username}"/>
-        <property name="password" value="${db.password}"/>
+        <property name="suffix" value=".jsp"/>
 
     </bean>
-
-    <!-- JdbcTemplate Configuration -->
-
-    <bean id="jdbcTemplate"
-          class="org.springframework.jdbc.core.JdbcTemplate">
-
-        <property name="dataSource" ref="dataSource"/>
-
-    </bean>
-
-    <!-- Transaction Manager -->
-
-    <bean id="transactionManager"
-          class="org.springframework.jdbc.datasource.DataSourceTransactionManager">
-
-        <property name="dataSource" ref="dataSource"/>
-
-    </bean>
-
-    <tx:annotation-driven transaction-manager="transactionManager"/>
 
 </beans>
