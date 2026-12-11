@@ -1,32 +1,23 @@
 package com.flightreservation.form;
 
-public class PassengerForm {
+public class BookingForm {
 
-    private String passengerName;
-    private String gender;
-    private int age;
+    private Long flightId;
+    private int passengerCount;
 
-    public String getPassengerName() {
-        return passengerName;
+    public Long getFlightId() {
+        return flightId;
     }
 
-    public void setPassengerName(String passengerName) {
-        this.passengerName = passengerName;
+    public void setFlightId(Long flightId) {
+        this.flightId = flightId;
     }
 
-    public String getGender() {
-        return gender;
+    public int getPassengerCount() {
+        return passengerCount;
     }
 
-    public void setGender(String gender) {
-        this.gender = gender;
-    }
-
-    public int getAge() {
-        return age;
-    }
-
-    public void setAge(int age) {
-        this.age = age;
+    public void setPassengerCount(int passengerCount) {
+        this.passengerCount = passengerCount;
     }
 }
