@@ -1,30 +1,23 @@
-package com.flightreservation.service.impl;
+package com.flightreservation.form;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
+public class LoginForm {
 
-import com.flightreservation.dao.UserDAO;
-import com.flightreservation.model.User;
-import com.flightreservation.service.UserService;
+    private String email;
+    private String password;
 
-@Service
-public class UserServiceImpl implements UserService {
-
-    @Autowired
-    private UserDAO userDAO;
-
-    @Override
-    public int saveUser(User user) {
-        return userDAO.saveUser(user);
+    public String getEmail() {
+        return email;
     }
 
-    @Override
-    public User findByEmail(String email) {
-        return userDAO.findByEmail(email);
+    public void setEmail(String email) {
+        this.email = email;
     }
 
-    @Override
-    public User findById(Long userId) {
-        return userDAO.findById(userId);
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 }
