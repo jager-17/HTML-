@@ -1,19 +1,43 @@
 
-package com.flightreservation.service;
+package com.flightreservation.service.impl;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import com.flightreservation.dao.BookingDAO;
 import com.flightreservation.model.Booking;
+import com.flightreservation.service.BookingService;
 
-public interface BookingService {
+@Service
+public class BookingServiceImpl implements BookingService {
 
-    int saveBooking(Booking booking);
+    @Autowired
+    private BookingDAO bookingDAO;
 
-    Booking findById(Long bookingId);
+    @Override
+    public int saveBooking(Booking booking) {
+        return bookingDAO.saveBooking(booking);
+    }
 
-    List<Booking> findByUserId(Long userId);
+    @Override
+    public Booking findById(Long bookingId) {
+        return bookingDAO.findById(bookingId);
+    }
 
-    List<Booking> findAllBookings();
+    @Override
+    public List<Booking> findByUserId(Long userId) {
+        return bookingDAO.findByUserId(userId);
+    }
 
-    int updateBookingStatus(Long bookingId, String bookingStatus);
+    @Override
+    public List<Booking> findAllBookings() {
+        return bookingDAO.findAllBookings();
+    }
+
+    @Override
+    public int updateBookingStatus(Long bookingId, String bookingStatus) {
+        return bookingDAO.updateBookingStatus(bookingId, bookingStatus);
+    }
 }
