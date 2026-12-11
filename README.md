@@ -1,102 +1,99 @@
 
 package com.flightreservation.dao.impl;
 
+import java.sql.Date;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
-import com.flightreservation.dao.BookingDAO;
-import com.flightreservation.model.Booking;
+import com.flightreservation.dao.FlightDAO;
+import com.flightreservation.model.Flight;
 
 @Repository
-public class BookingDAOImpl implements BookingDAO {
+public class FlightDAOImpl implements FlightDAO {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    // Save a new flight
     @Override
-    public int saveBooking(Booking booking) {
+    public int saveFlight(Flight flight) {
 
-        String sql = "INSERT INTO bookings "
-                + "(user_id, flight_id, total_amount) "
-                + "VALUES (?, ?, ?)";
+        String sql = "INSERT INTO flights "
+                + "(flight_number, source, destination, departure_time, "
+                + "arrival_time, capacity, price_per_seat) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
         return jdbcTemplate.update(sql,
-                booking.getUserId(),
-                booking.getFlightId(),
-                booking.getTotalAmount());
+                flight.getFlightNumber(),
+                flight.getSource(),
+                flight.getDestination(),
+                flight.getDepartureTime(),
+                flight.getArrivalTime(),
+                flight.getCapacity(),
+                flight.getPricePerSeat());
     }
 
+    // Find flight by ID
     @Override
-    public Booking findById(Long bookingId) {
+    public Flight findById(Long flightId) {
 
-        String sql = "SELECT * FROM bookings WHERE booking_id = ?";
+        String sql = "SELECT * FROM flights WHERE flight_id = ?";
 
-        List<Booking> bookings = jdbcTemplate.query(sql,
-                (rs, rowNum) -> {
-                    Booking booking = new Booking();
+        List<Flight> flights = jdbcTemplate.query(sql, flightRowMapper,
+                flightId);
 
-                    booking.setBookingId(rs.getLong("booking_id"));
-                    booking.setUserId(rs.getLong("user_id"));
-                    booking.setFlightId(rs.getLong("flight_id"));
-                    booking.setBookingDate(rs.getTimestamp("booking_date"));
-                    booking.setTotalAmount(rs.getBigDecimal("total_amount"));
-                    booking.setBookingStatus(rs.getString("booking_status"));
-
-                    return booking;
-                }, bookingId);
-
-        return bookings.isEmpty() ? null : bookings.get(0);
+        return flights.isEmpty() ? null : flights.get(0);
     }
 
+    // Find all flights
     @Override
-    public List<Booking> findByUserId(Long userId) {
+    public List<Flight> findAllFlights() {
 
-        String sql = "SELECT * FROM bookings WHERE user_id = ?";
+        String sql = "SELECT * FROM flights";
 
-        return jdbcTemplate.query(sql,
-                (rs, rowNum) -> {
-                    Booking booking = new Booking();
-
-                    booking.setBookingId(rs.getLong("booking_id"));
-                    booking.setUserId(rs.getLong("user_id"));
-                    booking.setFlightId(rs.getLong("flight_id"));
-                    booking.setBookingDate(rs.getTimestamp("booking_date"));
-                    booking.setTotalAmount(rs.getBigDecimal("total_amount"));
-                    booking.setBookingStatus(rs.getString("booking_status"));
-
-                    return booking;
-                }, userId);
+        return jdbcTemplate.query(sql, flightRowMapper);
     }
 
+    // Search flights by source and destination
     @Override
-    public List<Booking> findAllBookings() {
+    public List<Flight> searchFlights(
+            String source, String destination, Date journeyDate) {
 
-        String sql = "SELECT * FROM bookings";
+        String sql = "SELECT * FROM flights "
+                + "WHERE source = ? AND destination = ?";
 
-        return jdbcTemplate.query(sql,
-                (rs, rowNum) -> {
-                    Booking booking = new Booking();
-
-                    booking.setBookingId(rs.getLong("booking_id"));
-                    booking.setUserId(rs.getLong("user_id"));
-                    booking.setFlightId(rs.getLong("flight_id"));
-                    booking.setBookingDate(rs.getTimestamp("booking_date"));
-                    booking.setTotalAmount(rs.getBigDecimal("total_amount"));
-                    booking.setBookingStatus(rs.getString("booking_status"));
-
-                    return booking;
-                });
+        return jdbcTemplate.query(sql, flightRowMapper,
+                source, destination);
     }
 
+    // Update flight capacity
     @Override
-    public int updateBookingStatus(Long bookingId, String bookingStatus) {
+    public int updateAvailableSeats(Long flightId, int seats) {
 
-        String sql = "UPDATE bookings SET booking_status = ? "
-                + "WHERE booking_id = ?";
+        String sql = "UPDATE flights SET capacity = ? "
+                + "WHERE flight_id = ?";
 
-        return jdbcTemplate.update(sql, bookingStatus, bookingId);
+        return jdbcTemplate.update(sql, seats, flightId);
     }
+
+    // Map database records to Flight objects
+    private final RowMapper<Flight> flightRowMapper = (rs, rowNum) -> {
+
+        Flight flight = new Flight();
+
+        flight.setFlightId(rs.getLong("flight_id"));
+        flight.setFlightNumber(rs.getString("flight_number"));
+        flight.setSource(rs.getString("source"));
+        flight.setDestination(rs.getString("destination"));
+        flight.setDepartureTime(rs.getString("departure_time"));
+        flight.setArrivalTime(rs.getString("arrival_time"));
+        flight.setCapacity(rs.getInt("capacity"));
+        flight.setPricePerSeat(rs.getDouble("price_per_seat"));
+
+        return flight;
+    };
 }
