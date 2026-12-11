@@ -7,106 +7,96 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-import com.flightreservation.dao.TicketDAO;
-import com.flightreservation.model.Ticket;
+import com.flightreservation.dao.BookingDAO;
+import com.flightreservation.model.Booking;
 
 @Repository
-public class TicketDAOImpl implements TicketDAO {
+public class BookingDAOImpl implements BookingDAO {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
     @Override
-    public int saveTicket(Ticket ticket) {
+    public int saveBooking(Booking booking) {
 
-        String sql = "INSERT INTO tickets "
-                + "(booking_id, passenger_name, gender, age, journey_date, seat_no) "
-                + "VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO bookings "
+                + "(user_id, flight_id, total_amount) "
+                + "VALUES (?, ?, ?)";
 
         return jdbcTemplate.update(sql,
-                ticket.getBookingId(),
-                ticket.getPassengerName(),
-                ticket.getGender(),
-                ticket.getAge(),
-                ticket.getJourneyDate(),
-                ticket.getSeatNo());
+                booking.getUserId(),
+                booking.getFlightId(),
+                booking.getTotalAmount());
     }
 
     @Override
-    public Ticket findById(Long pnrNo) {
+    public Booking findById(Long bookingId) {
 
-        String sql = "SELECT * FROM tickets WHERE pnr_no = ?";
+        String sql = "SELECT * FROM bookings WHERE booking_id = ?";
 
-        List<Ticket> tickets = jdbcTemplate.query(sql, (rs, rowNum) -> {
+        List<Booking> bookings = jdbcTemplate.query(sql,
+                (rs, rowNum) -> {
+                    Booking booking = new Booking();
 
-            Ticket ticket = new Ticket();
+                    booking.setBookingId(rs.getLong("booking_id"));
+                    booking.setUserId(rs.getLong("user_id"));
+                    booking.setFlightId(rs.getLong("flight_id"));
+                    booking.setBookingDate(rs.getTimestamp("booking_date"));
+                    booking.setTotalAmount(rs.getBigDecimal("total_amount"));
+                    booking.setBookingStatus(rs.getString("booking_status"));
 
-            ticket.setPnrNo(rs.getLong("pnr_no"));
-            ticket.setBookingId(rs.getLong("booking_id"));
-            ticket.setPassengerName(rs.getString("passenger_name"));
-            ticket.setGender(rs.getString("gender"));
-            ticket.setAge(rs.getInt("age"));
-            ticket.setJourneyDate(rs.getDate("journey_date"));
-            ticket.setSeatNo(rs.getString("seat_no"));
+                    return booking;
+                }, bookingId);
 
-            return ticket;
-
-        }, pnrNo);
-
-        return tickets.isEmpty() ? null : tickets.get(0);
+        return bookings.isEmpty() ? null : bookings.get(0);
     }
 
     @Override
-    public List<Ticket> findByBookingId(Long bookingId) {
+    public List<Booking> findByUserId(Long userId) {
 
-        String sql = "SELECT * FROM tickets WHERE booking_id = ?";
+        String sql = "SELECT * FROM bookings WHERE user_id = ?";
 
-        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+        return jdbcTemplate.query(sql,
+                (rs, rowNum) -> {
+                    Booking booking = new Booking();
 
-            Ticket ticket = new Ticket();
+                    booking.setBookingId(rs.getLong("booking_id"));
+                    booking.setUserId(rs.getLong("user_id"));
+                    booking.setFlightId(rs.getLong("flight_id"));
+                    booking.setBookingDate(rs.getTimestamp("booking_date"));
+                    booking.setTotalAmount(rs.getBigDecimal("total_amount"));
+                    booking.setBookingStatus(rs.getString("booking_status"));
 
-            ticket.setPnrNo(rs.getLong("pnr_no"));
-            ticket.setBookingId(rs.getLong("booking_id"));
-            ticket.setPassengerName(rs.getString("passenger_name"));
-            ticket.setGender(rs.getString("gender"));
-            ticket.setAge(rs.getInt("age"));
-            ticket.setJourneyDate(rs.getDate("journey_date"));
-            ticket.setSeatNo(rs.getString("seat_no"));
-
-            return ticket;
-
-        }, bookingId);
+                    return booking;
+                }, userId);
     }
 
     @Override
-    public List<Ticket> findByUserId(Long userId) {
+    public List<Booking> findAllBookings() {
 
-        String sql = "SELECT t.* FROM tickets t "
-                + "INNER JOIN bookings b ON t.booking_id = b.booking_id "
-                + "WHERE b.user_id = ?";
+        String sql = "SELECT * FROM bookings";
 
-        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+        return jdbcTemplate.query(sql,
+                (rs, rowNum) -> {
+                    Booking booking = new Booking();
 
-            Ticket ticket = new Ticket();
+                    booking.setBookingId(rs.getLong("booking_id"));
+                    booking.setUserId(rs.getLong("user_id"));
+                    booking.setFlightId(rs.getLong("flight_id"));
+                    booking.setBookingDate(rs.getTimestamp("booking_date"));
+                    booking.setTotalAmount(rs.getBigDecimal("total_amount"));
+                    booking.setBookingStatus(rs.getString("booking_status"));
 
-            ticket.setPnrNo(rs.getLong("pnr_no"));
-            ticket.setBookingId(rs.getLong("booking_id"));
-            ticket.setPassengerName(rs.getString("passenger_name"));
-            ticket.setGender(rs.getString("gender"));
-            ticket.setAge(rs.getInt("age"));
-            ticket.setJourneyDate(rs.getDate("journey_date"));
-            ticket.setSeatNo(rs.getString("seat_no"));
-
-            return ticket;
-
-        }, userId);
+                    return booking;
+                });
     }
 
     @Override
-    public int cancelTicket(Long pnrNo) {
+    public int updateBookingStatus(Long bookingId, String bookingStatus) {
 
-        String sql = "DELETE FROM tickets WHERE pnr_no = ?";
+        String sql = "UPDATE bookings SET booking_status = ? "
+                + "WHERE booking_id = ?";
 
-        return jdbcTemplate.update(sql, pnrNo);
+        return jdbcTemplate.update(sql, bookingStatus, bookingId);
     }
 }
