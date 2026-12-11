@@ -1,56 +1,32 @@
-package com.flightreservation.controller;
+package com.flightreservation.form;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
+public class FlightSearchForm {
 
-import com.flightreservation.form.SignupForm;
-import com.flightreservation.model.User;
-import com.flightreservation.service.UserService;
+    private String source;
+    private String destination;
+    private String journeyDate;
 
-@Controller
-public class SignupController {
-
-    @Autowired
-    private UserService userService;
-
-    @GetMapping("/signup")
-    public String showSignupPage(Model model) {
-
-        model.addAttribute("signupForm", new SignupForm());
-
-        return "auth/signup";
+    public String getSource() {
+        return source;
     }
 
-    @PostMapping("/signup")
-    public String registerUser(
-            @ModelAttribute("signupForm") SignupForm signupForm,
-            Model model) {
+    public void setSource(String source) {
+        this.source = source;
+    }
 
-        User existingUser = userService.findByEmail(signupForm.getEmail());
+    public String getDestination() {
+        return destination;
+    }
 
-        if (existingUser != null) {
-            model.addAttribute("errorMessage", "Email is already registered.");
-            return "auth/signup";
-        }
+    public void setDestination(String destination) {
+        this.destination = destination;
+    }
 
-        User user = new User();
+    public String getJourneyDate() {
+        return journeyDate;
+    }
 
-        user.setEmail(signupForm.getEmail());
-        user.setPassword(signupForm.getPassword());
-        user.setRole("USER");
-
-        int result = userService.saveUser(user);
-
-        if (result > 0) {
-            return "redirect:/login";
-        }
-
-        model.addAttribute("errorMessage", "Registration failed. Please try again.");
-
-        return "auth/signup";
+    public void setJourneyDate(String journeyDate) {
+        this.journeyDate = journeyDate;
     }
 }
