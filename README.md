@@ -1,95 +1,55 @@
-
 package com.flightreservation.model;
 
-public class Flight {
+public class User {
 
-    private Long flightId;
-    private String flightNumber;
-    private String source;
-    private String destination;
-    private String departureTime;
-    private String arrivalTime;
-    private int capacity;
-    private double pricePerSeat;
+    private Long userId;
+    private String email;
+    private String password;
+    private String role;
 
-    public Flight() {
+    // Default Constructor
+    public User() {
     }
 
-    public Flight(Long flightId, String flightNumber, String source,
-                  String destination, String departureTime,
-                  String arrivalTime, int capacity, double pricePerSeat) {
-
-        this.flightId = flightId;
-        this.flightNumber = flightNumber;
-        this.source = source;
-        this.destination = destination;
-        this.departureTime = departureTime;
-        this.arrivalTime = arrivalTime;
-        this.capacity = capacity;
-        this.pricePerSeat = pricePerSeat;
+    // Parameterized Constructor
+    public User(Long userId, String email, String password, String role) {
+        this.userId = userId;
+        this.email = email;
+        this.password = password;
+        this.role = role;
     }
 
-    public Long getFlightId() {
-        return flightId;
+    // Getters and Setters
+
+    public Long getUserId() {
+        return userId;
     }
 
-    public void setFlightId(Long flightId) {
-        this.flightId = flightId;
+    public void setUserId(Long userId) {
+        this.userId = userId;
     }
 
-    public String getFlightNumber() {
-        return flightNumber;
+    public String getEmail() {
+        return email;
     }
 
-    public void setFlightNumber(String flightNumber) {
-        this.flightNumber = flightNumber;
+    public void setEmail(String email) {
+        this.email = email;
     }
 
-    public String getSource() {
-        return source;
+    public String getPassword() {
+        return password;
     }
 
-    public void setSource(String source) {
-        this.source = source;
+    public void setPassword(String password) {
+        this.password = password;
     }
 
-    public String getDestination() {
-        return destination;
+    public String getRole() {
+        return role;
     }
 
-    public void setDestination(String destination) {
-        this.destination = destination;
-    }
-
-    public String getDepartureTime() {
-        return departureTime;
-    }
-
-    public void setDepartureTime(String departureTime) {
-        this.departureTime = departureTime;
-    }
-
-    public String getArrivalTime() {
-        return arrivalTime;
-    }
-
-    public void setArrivalTime(String arrivalTime) {
-        this.arrivalTime = arrivalTime;
-    }
-
-    public int getCapacity() {
-        return capacity;
-    }
-
-    public void setCapacity(int capacity) {
-        this.capacity = capacity;
-    }
-
-    public double getPricePerSeat() {
-        return pricePerSeat;
-    }
-
-    public void setPricePerSeat(double pricePerSeat) {
-        this.pricePerSeat = pricePerSeat;
+    public void setRole(String role) {
+        this.role = role;
     }
 }
