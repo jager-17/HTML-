@@ -1,25 +1,42 @@
+
 package com.flightreservation.model;
 
-public class User {
+import java.math.BigDecimal;
+import java.sql.Timestamp;
 
+public class Booking {
+
+    private Long bookingId;
     private Long userId;
-    private String email;
-    private String password;
-    private String role;
+    private Long flightId;
+    private Timestamp bookingDate;
+    private BigDecimal totalAmount;
+    private String bookingStatus;
 
     // Default Constructor
-    public User() {
+    public Booking() {
     }
 
     // Parameterized Constructor
-    public User(Long userId, String email, String password, String role) {
+    public Booking(Long bookingId, Long userId, Long flightId,
+                   Timestamp bookingDate, BigDecimal totalAmount,
+                   String bookingStatus) {
+
+        this.bookingId = bookingId;
         this.userId = userId;
-        this.email = email;
-        this.password = password;
-        this.role = role;
+        this.flightId = flightId;
+        this.bookingDate = bookingDate;
+        this.totalAmount = totalAmount;
+        this.bookingStatus = bookingStatus;
     }
 
-    // Getters and Setters
+    public Long getBookingId() {
+        return bookingId;
+    }
+
+    public void setBookingId(Long bookingId) {
+        this.bookingId = bookingId;
+    }
 
     public Long getUserId() {
         return userId;
@@ -29,27 +46,35 @@ public class User {
         this.userId = userId;
     }
 
-    public String getEmail() {
-        return email;
+    public Long getFlightId() {
+        return flightId;
     }
 
-    public void setEmail(String email) {
-        this.email = email;
+    public void setFlightId(Long flightId) {
+        this.flightId = flightId;
     }
 
-    public String getPassword() {
-        return password;
+    public Timestamp getBookingDate() {
+        return bookingDate;
     }
 
-    public void setPassword(String password) {
-        this.password = password;
+    public void setBookingDate(Timestamp bookingDate) {
+        this.bookingDate = bookingDate;
     }
 
-    public String getRole() {
-        return role;
+    public BigDecimal getTotalAmount() {
+        return totalAmount;
     }
 
-    public void setRole(String role) {
-        this.role = role;
+    public void setTotalAmount(BigDecimal totalAmount) {
+        this.totalAmount = totalAmount;
+    }
+
+    public String getBookingStatus() {
+        return bookingStatus;
+    }
+
+    public void setBookingStatus(String bookingStatus) {
+        this.bookingStatus = bookingStatus;
     }
 }
