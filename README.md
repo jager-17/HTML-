@@ -1,32 +1,56 @@
-package com.flightreservation.form;
+package com.flightreservation.controller;
 
-public class SignupForm {
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
 
-    private String email;
-    private String password;
-    private String role;
+import com.flightreservation.form.SignupForm;
+import com.flightreservation.model.User;
+import com.flightreservation.service.UserService;
 
-    public String getEmail() {
-        return email;
+@Controller
+public class SignupController {
+
+    @Autowired
+    private UserService userService;
+
+    @GetMapping("/signup")
+    public String showSignupPage(Model model) {
+
+        model.addAttribute("signupForm", new SignupForm());
+
+        return "auth/signup";
     }
 
-    public void setEmail(String email) {
-        this.email = email;
-    }
+    @PostMapping("/signup")
+    public String registerUser(
+            @ModelAttribute("signupForm") SignupForm signupForm,
+            Model model) {
 
-    public String getPassword() {
-        return password;
-    }
+        User existingUser = userService.findByEmail(signupForm.getEmail());
 
-    public void setPassword(String password) {
-        this.password = password;
-    }
+        if (existingUser != null) {
+            model.addAttribute("errorMessage", "Email is already registered.");
+            return "auth/signup";
+        }
 
-    public String getRole() {
-        return role;
-    }
+        User user = new User();
 
-    public void setRole(String role) {
-        this.role = role;
+        user.setEmail(signupForm.getEmail());
+        user.setPassword(signupForm.getPassword());
+        user.setRole("USER");
+
+        int result = userService.saveUser(user);
+
+        if (result > 0) {
+            return "redirect:/login";
+        }
+
+        model.addAttribute("errorMessage", "Registration failed. Please try again.");
+
+        return "auth/signup";
     }
 }
