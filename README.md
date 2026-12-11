@@ -1,32 +1,32 @@
 package com.flightreservation.form;
 
-public class FlightSearchForm {
+public class PassengerForm {
 
-    private String source;
-    private String destination;
-    private String journeyDate;
+    private String passengerName;
+    private String gender;
+    private int age;
 
-    public String getSource() {
-        return source;
+    public String getPassengerName() {
+        return passengerName;
     }
 
-    public void setSource(String source) {
-        this.source = source;
+    public void setPassengerName(String passengerName) {
+        this.passengerName = passengerName;
     }
 
-    public String getDestination() {
-        return destination;
+    public String getGender() {
+        return gender;
     }
 
-    public void setDestination(String destination) {
-        this.destination = destination;
+    public void setGender(String gender) {
+        this.gender = gender;
     }
 
-    public String getJourneyDate() {
-        return journeyDate;
+    public int getAge() {
+        return age;
     }
 
-    public void setJourneyDate(String journeyDate) {
-        this.journeyDate = journeyDate;
+    public void setAge(int age) {
+        this.age = age;
     }
 }
