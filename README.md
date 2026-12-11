@@ -1,20 +1,19 @@
 
 package com.flightreservation.dao;
 
-import java.sql.Date;
 import java.util.List;
 
-import com.flightreservation.model.Flight;
+import com.flightreservation.model.Booking;
 
-public interface FlightDAO {
+public interface BookingDAO {
 
-    int saveFlight(Flight flight);
+    int saveBooking(Booking booking);
 
-    Flight findById(Long flightId);
+    Booking findById(Long bookingId);
 
-    List<Flight> findAllFlights();
+    List<Booking> findByUserId(Long userId);
 
-    List<Flight> searchFlights(String source, String destination, Date journeyDate);
+    List<Booking> findAllBookings();
 
-    int updateAvailableSeats(Long flightId, int seats);
+    int updateBookingStatus(Long bookingId, String bookingStatus);
 }
