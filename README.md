@@ -3,17 +3,17 @@ package com.flightreservation.dao;
 
 import java.util.List;
 
-import com.flightreservation.model.Booking;
+import com.flightreservation.model.Ticket;
 
-public interface BookingDAO {
+public interface TicketDAO {
 
-    int saveBooking(Booking booking);
+    int saveTicket(Ticket ticket);
 
-    Booking findById(Long bookingId);
+    Ticket findById(Long pnrNo);
 
-    List<Booking> findByUserId(Long userId);
+    List<Ticket> findByBookingId(Long bookingId);
 
-    List<Booking> findAllBookings();
+    List<Ticket> findByUserId(Long userId);
 
-    int updateBookingStatus(Long bookingId, String bookingStatus);
+    int cancelTicket(Long pnrNo);
 }
