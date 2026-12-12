@@ -1,87 +1,40 @@
 
 package com.flightreservation.controller;
 
-import java.sql.Date;
 import java.util.List;
+
+import jakarta.servlet.http.HttpSession;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import com.flightreservation.form.FlightSearchForm;
-import com.flightreservation.model.Flight;
-import com.flightreservation.service.FlightService;
+import com.flightreservation.model.Ticket;
+import com.flightreservation.service.TicketService;
 
 @Controller
-@RequestMapping("/flights")
-public class FlightController {
+@RequestMapping("/tickets")
+public class TicketController {
 
     @Autowired
-    private FlightService flightService;
+    private TicketService ticketService;
 
-    // Display flight search page
-    @GetMapping("/search")
-    public String showSearchForm(Model model) {
+    // Display tickets of logged-in user
+    @GetMapping("/my-tickets")
+    public String viewMyTickets(HttpSession session, Model model) {
 
-        model.addAttribute("flightSearchForm",
-                new FlightSearchForm());
+        Long userId = (Long) session.getAttribute("userId");
 
-        return "user/flight-search";
-    }
-
-    // Search available flights
-    @PostMapping("/search")
-    public String searchFlights(
-            @ModelAttribute("flightSearchForm")
-            FlightSearchForm flightSearchForm,
-            Model model) {
-
-        if (flightSearchForm.getSource() == null
-                || flightSearchForm.getSource().isBlank()
-                || flightSearchForm.getDestination() == null
-                || flightSearchForm.getDestination().isBlank()
-                || flightSearchForm.getJourneyDate() == null
-                || flightSearchForm.getJourneyDate().isBlank()) {
-
-            model.addAttribute("error",
-                    "Please enter all flight search details.");
-
-            return "user/flight-search";
+        if (userId == null) {
+            return "redirect:/login";
         }
 
-        if (flightSearchForm.getSource().equalsIgnoreCase(
-                flightSearchForm.getDestination())) {
+        List<Ticket> tickets = ticketService.findByUserId(userId);
 
-            model.addAttribute("error",
-                    "Source and destination cannot be same.");
+        model.addAttribute("tickets", tickets);
 
-            return "user/flight-search";
-        }
-
-        try {
-            Date journeyDate =
-                    Date.valueOf(flightSearchForm.getJourneyDate());
-
-            List<Flight> flights =
-                    flightService.searchFlights(
-                            flightSearchForm.getSource(),
-                            flightSearchForm.getDestination(),
-                            journeyDate);
-
-            model.addAttribute("flights", flights);
-
-            return "user/flight-results";
-
-        } catch (IllegalArgumentException e) {
-
-            model.addAttribute("error",
-                    "Please enter a valid journey date.");
-
-            return "user/flight-search";
-        }
+        return "user/view-tickets";
     }
 }
