@@ -1,11 +1,11 @@
 ```
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
-<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Manage Flights</title>
+    <title>Add New Flight</title>
 
     <style>
         body {
@@ -16,7 +16,7 @@
         }
 
         .container {
-            max-width: 1200px;
+            max-width: 550px;
             margin: auto;
             background: white;
             padding: 25px;
@@ -28,41 +28,43 @@
             color: #1d3557;
         }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-
-        th, td {
-            border: 1px solid #ddd;
-            padding: 10px;
-            text-align: center;
-        }
-
-        th {
-            background-color: #1d3557;
-            color: white;
-        }
-
-        tr:nth-child(even) {
-            background-color: #f2f5f9;
-        }
-
-        .empty {
-            text-align: center;
-            padding: 20px;
-            color: #777;
-        }
-
-        .button {
-            display: inline-block;
-            padding: 10px 15px;
-            background-color: #1d3557;
-            color: white;
-            text-decoration: none;
-            border-radius: 5px;
+        label {
+            display: block;
             margin-top: 15px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 6px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 20px;
+            background-color: #1d3557;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .back {
+            display: block;
+            text-align: center;
+            margin-top: 15px;
+            color: #1d3557;
+            text-decoration: none;
+        }
+
+        .error {
+            color: red;
+            margin-top: 10px;
         }
     </style>
 </head>
@@ -71,62 +73,42 @@
 
 <div class="container">
 
-    <h2>Manage Flights</h2>
+    <h2>Add New Flight</h2>
 
-    <a class="button"
-       href="${pageContext.request.contextPath}/admin/add-flight">
-        Add New Flight
-    </a>
+    <form:form action="${pageContext.request.contextPath}/admin/add-flight"
+               method="post"
+               modelAttribute="flight">
 
-    <c:choose>
+        <label>Flight Number</label>
+        <form:input path="flightNumber" required="required"/>
 
-        <c:when test="${not empty flights}">
+        <label>Source</label>
+        <form:input path="source" required="required"/>
 
-            <table>
+        <label>Destination</label>
+        <form:input path="destination" required="required"/>
 
-                <tr>
-                    <th>Flight ID</th>
-                    <th>Flight Number</th>
-                    <th>Source</th>
-                    <th>Destination</th>
-                    <th>Departure</th>
-                    <th>Arrival</th>
-                    <th>Journey Date</th>
-                    <th>Capacity</th>
-                    <th>Available Seats</th>
-                    <th>Price Per Seat</th>
-                </tr>
+        <label>Departure Time</label>
+        <form:input path="departureTime" required="required"/>
 
-                <c:forEach items="${flights}" var="flight">
+        <label>Arrival Time</label>
+        <form:input path="arrivalTime" required="required"/>
 
-                    <tr>
-                        <td>${flight.flightId}</td>
-                        <td>${flight.flightNumber}</td>
-                        <td>${flight.source}</td>
-                        <td>${flight.destination}</td>
-                        <td>${flight.departureTime}</td>
-                        <td>${flight.arrivalTime}</td>
-                        <td>${flight.journeyDate}</td>
-                        <td>${flight.capacity}</td>
-                        <td>${flight.availableSeats}</td>
-                        <td>₹${flight.pricePerSeat}</td>
-                    </tr>
+        <label>Journey Date</label>
+        <form:input path="journeyDate" required="required"/>
 
-                </c:forEach>
+        <label>Total Capacity</label>
+        <form:input path="capacity" type="number" required="required"/>
 
-            </table>
+        <label>Price Per Seat (₹)</label>
+        <form:input path="pricePerSeat" type="number"
+                    step="0.01" required="required"/>
 
-        </c:when>
+        <button type="submit">Add Flight</button>
 
-        <c:otherwise>
+    </form:form>
 
-            <p class="empty">No flights available.</p>
-
-        </c:otherwise>
-
-    </c:choose>
-
-    <a class="button"
+    <a class="back"
        href="${pageContext.request.contextPath}/admin/dashboard">
         Back to Dashboard
     </a>
