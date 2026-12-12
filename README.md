@@ -1,10 +1,11 @@
 ```
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Admin Dashboard</title>
+    <title>Manage Flights</title>
 
     <style>
         body {
@@ -15,36 +16,53 @@
         }
 
         .container {
-            max-width: 800px;
-            margin: 50px auto;
+            max-width: 1200px;
+            margin: auto;
             background: white;
-            padding: 30px;
+            padding: 25px;
             border-radius: 8px;
-            text-align: center;
         }
 
         h2 {
+            text-align: center;
             color: #1d3557;
         }
 
-        .menu {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-            margin-top: 30px;
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
         }
 
-        .menu a {
-            display: block;
-            padding: 14px;
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #1d3557;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f2f5f9;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 20px;
+            color: #777;
+        }
+
+        .button {
+            display: inline-block;
+            padding: 10px 15px;
             background-color: #1d3557;
             color: white;
             text-decoration: none;
             border-radius: 5px;
-        }
-
-        .menu a:hover {
-            background-color: #274c77;
+            margin-top: 15px;
         }
     </style>
 </head>
@@ -53,25 +71,65 @@
 
 <div class="container">
 
-    <h2>Admin Dashboard</h2>
+    <h2>Manage Flights</h2>
 
-    <p>Welcome to the Flight Reservation System Admin Panel.</p>
+    <a class="button"
+       href="${pageContext.request.contextPath}/admin/add-flight">
+        Add New Flight
+    </a>
 
-    <div class="menu">
+    <c:choose>
 
-        <a href="${pageContext.request.contextPath}/admin/flights">
-            View All Flights
-        </a>
+        <c:when test="${not empty flights}">
 
-        <a href="${pageContext.request.contextPath}/admin/add-flight">
-            Add New Flight
-        </a>
+            <table>
 
-        <a href="${pageContext.request.contextPath}/logout">
-            Logout
-        </a>
+                <tr>
+                    <th>Flight ID</th>
+                    <th>Flight Number</th>
+                    <th>Source</th>
+                    <th>Destination</th>
+                    <th>Departure</th>
+                    <th>Arrival</th>
+                    <th>Journey Date</th>
+                    <th>Capacity</th>
+                    <th>Available Seats</th>
+                    <th>Price Per Seat</th>
+                </tr>
 
-    </div>
+                <c:forEach items="${flights}" var="flight">
+
+                    <tr>
+                        <td>${flight.flightId}</td>
+                        <td>${flight.flightNumber}</td>
+                        <td>${flight.source}</td>
+                        <td>${flight.destination}</td>
+                        <td>${flight.departureTime}</td>
+                        <td>${flight.arrivalTime}</td>
+                        <td>${flight.journeyDate}</td>
+                        <td>${flight.capacity}</td>
+                        <td>${flight.availableSeats}</td>
+                        <td>₹${flight.pricePerSeat}</td>
+                    </tr>
+
+                </c:forEach>
+
+            </table>
+
+        </c:when>
+
+        <c:otherwise>
+
+            <p class="empty">No flights available.</p>
+
+        </c:otherwise>
+
+    </c:choose>
+
+    <a class="button"
+       href="${pageContext.request.contextPath}/admin/dashboard">
+        Back to Dashboard
+    </a>
 
 </div>
 
