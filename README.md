@@ -1,4 +1,50 @@
 ```
+DELETE FROM users
+WHERE email = 'admin@flightreservation.com'
+AND role = 'ADMIN';
+
+
+package com.flightreservation.contoller;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+
+import com.flightreservation.model.User;
+import com.flightreservation.service.UserService;
+
+@Controller
+public class SignupController {
+
+    @Autowired
+    private UserService userService;
+
+    @GetMapping("/signup")
+    public String showSignupPage(Model model) {
+        model.addAttribute("user", new User());
+        return "auth/signup";
+    }
+
+    @PostMapping("/signup")
+    public String registerUser(@ModelAttribute("user") User user,
+                               Model model) {
+
+        if (userService.findByEmail(user.getEmail()) != null) {
+            model.addAttribute("errorMessage",
+                    "Email already registered!");
+            return "auth/signup";
+        }
+
+        userService.saveUser(user);
+
+        return "redirect:/login";
+    }
+}
+
+
 
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
@@ -7,109 +53,49 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <meta charset="UTF-8">
-    <title>Search Flights</title>
+    <title>Register - Flight Reservation</title>
 
     <style>
         body {
             font-family: Arial, sans-serif;
-            background-color: #f4f6f9;
-            margin: 0;
-            padding: 30px;
+            background-color: #f2f2f2;
         }
 
         .container {
-            width: 85%;
-            max-width: 1000px;
-            margin: 30px auto;
+            width: 350px;
+            margin: 100px auto;
+            padding: 25px;
             background: white;
-            padding: 30px;
             border-radius: 8px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
         }
 
-        h2, h3 {
+        h2 {
             text-align: center;
-            color: #172b4d;
         }
 
-        .form-group {
-            margin-bottom: 18px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 7px;
-            font-weight: bold;
-        }
-
-        input {
+        input, select {
             width: 100%;
-            padding: 11px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
+            padding: 10px;
+            margin: 10px 0;
             box-sizing: border-box;
         }
 
         button {
             width: 100%;
-            padding: 12px;
-            background-color: #102b60;
+            padding: 10px;
+            background-color: #007bff;
             color: white;
             border: none;
-            border-radius: 4px;
             cursor: pointer;
-            font-size: 16px;
-        }
-
-        button:hover {
-            background-color: #1c4388;
-        }
-
-        .message {
-            margin-top: 20px;
-            padding: 12px;
-            text-align: center;
-            border-radius: 4px;
         }
 
         .error {
-            color: #b00020;
-            background-color: #ffe6e6;
-        }
-
-        .success {
-            color: #155724;
-            background-color: #e6f4ea;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-
-        th, td {
-            border: 1px solid #ddd;
-            padding: 12px;
+            color: red;
             text-align: center;
         }
 
-        th {
-            background-color: #102b60;
-            color: white;
-        }
-
-        tr:nth-child(even) {
-            background-color: #f2f2f2;
-        }
-
-        .back-link {
-            display: block;
+        p {
             text-align: center;
-            margin-top: 25px;
-            color: #102b60;
-            text-decoration: none;
         }
     </style>
 </head>
@@ -118,97 +104,40 @@
 
 <div class="container">
 
-    <h2>Search Flights</h2>
+    <h2>Register</h2>
 
-    <!-- Flight Search Form -->
-    <form:form
-        action="${pageContext.request.contextPath}/flights/search"
-        method="post"
-        modelAttribute="flightSearchForm">
+    <c:if test="${not empty errorMessage}">
+        <p class="error">${errorMessage}</p>
+    </c:if>
 
-        <div class="form-group">
-            <label>Source</label>
-            <form:input
-                path="source"
-                placeholder="Enter source city"
-                required="required"/>
-        </div>
+    <form:form action="${pageContext.request.contextPath}/signup"
+               method="post"
+               modelAttribute="user">
 
-        <div class="form-group">
-            <label>Destination</label>
-            <form:input
-                path="destination"
-                placeholder="Enter destination city"
-                required="required"/>
-        </div>
+        <form:input path="email"
+                    type="email"
+                    placeholder="Enter Email"
+                    required="required"/>
 
-        <div class="form-group">
-            <label>Journey Date</label>
-            <form:input
-                path="journeyDate"
-                type="date"
-                required="required"/>
-        </div>
+        <form:input path="password"
+                    type="password"
+                    placeholder="Enter Password"
+                    required="required"/>
 
-        <button type="submit">Search Flights</button>
+        <form:select path="role" required="required">
+            <form:option value="" label="Select Role"/>
+            <form:option value="USER" label="USER"/>
+            <form:option value="ADMIN" label="ADMIN"/>
+        </form:select>
+
+        <button type="submit">Register</button>
 
     </form:form>
 
-    <!-- Error Message -->
-    <c:if test="${not empty error}">
-        <div class="message error">
-            ${error}
-        </div>
-    </c:if>
-
-    <!-- No Flight Available Message -->
-    <c:if test="${not empty message}">
-        <div class="message error">
-            ${message}
-        </div>
-    </c:if>
-
-    <!-- Available Flights -->
-    <c:if test="${not empty flights}">
-
-        <h3>Available Flights</h3>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Flight Number</th>
-                    <th>Source</th>
-                    <th>Destination</th>
-                    <th>Departure</th>
-                    <th>Arrival</th>
-                    <th>Journey Date</th>
-                    <th>Price</th>
-                    <th>Available Seats</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                <c:forEach var="flight" items="${flights}">
-                    <tr>
-                        <td>${flight.flightNumber}</td>
-                        <td>${flight.source}</td>
-                        <td>${flight.destination}</td>
-                        <td>${flight.departureTime}</td>
-                        <td>${flight.arrivalTime}</td>
-                        <td>${flight.journeyDate}</td>
-                        <td>${flight.pricePerSeat}</td>
-                        <td>${flight.availableSeats}</td>
-                    </tr>
-                </c:forEach>
-            </tbody>
-        </table>
-
-    </c:if>
-
-    <a class="back-link"
-       href="${pageContext.request.contextPath}/user/dashboard">
-        Back to Dashboard
-    </a>
+    <p>
+        Already have an account?
+        <a href="${pageContext.request.contextPath}/login">Login</a>
+    </p>
 
 </div>
 
@@ -216,8 +145,169 @@
 </html>
 
 
-INSERT INTO users (email, password, role)
-VALUES ('admin@flightreservation.com', 'Admin@123', 'ADMIN');
+
+
+
+package com.flightreservation.contoller;
+
+import jakarta.servlet.http.HttpSession;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import com.flightreservation.model.User;
+import com.flightreservation.service.UserService;
+
+@Controller
+public class LoginController {
+
+    @Autowired
+    private UserService userService;
+
+    @GetMapping("/login")
+    public String showLoginPage() {
+        return "auth/login";
+    }
+
+    @PostMapping("/login")
+    public String loginUser(
+            @RequestParam("email") String email,
+            @RequestParam("password") String password,
+            @RequestParam("role") String role,
+            HttpSession session,
+            Model model) {
+
+        User user = userService.findByEmail(email);
+
+        if (user != null
+                && user.getPassword().equals(password)
+                && user.getRole().equals(role)) {
+
+            session.setAttribute("userId", user.getUserId());
+            session.setAttribute("userRole", user.getRole());
+
+            if (role.equals("ADMIN")) {
+                return "redirect:/admin/dashboard";
+            } else {
+                return "redirect:/user/dashboard";
+            }
+        }
+
+        model.addAttribute("errorMessage",
+                "Invalid Email, Password or Role!");
+
+        return "auth/login";
+    }
+}
+
+
+
+
+
+<%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login - Flight Reservation</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f2f2f2;
+        }
+
+        .container {
+            width: 350px;
+            margin: 100px auto;
+            padding: 25px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .error {
+            color: red;
+            text-align: center;
+        }
+
+        p {
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h2>Login</h2>
+
+    <c:if test="${not empty errorMessage}">
+        <p class="error">${errorMessage}</p>
+    </c:if>
+
+    <form action="${pageContext.request.contextPath}/login"
+          method="post">
+
+        <input type="email"
+               name="email"
+               placeholder="Enter Email"
+               required>
+
+        <input type="password"
+               name="password"
+               placeholder="Enter Password"
+               required>
+
+        <select name="role" required>
+            <option value="">Select Role</option>
+            <option value="USER">USER</option>
+            <option value="ADMIN">ADMIN</option>
+        </select>
+
+        <button type="submit">Login</button>
+
+    </form>
+
+    <p>
+        Don't have an account?
+        <a href="${pageContext.request.contextPath}/signup">Register</a>
+    </p>
+
+</div>
+
+</body>
+</html>
+
+
+
+
+
 
 
 
