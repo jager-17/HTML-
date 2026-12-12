@@ -5,7 +5,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>User Login</title>
+    <title>User Registration</title>
 
     <style>
         body {
@@ -56,7 +56,7 @@
             text-align: center;
         }
 
-        .signup-link {
+        .login-link {
             text-align: center;
             margin-top: 20px;
         }
@@ -72,14 +72,14 @@
 
 <div class="container">
 
-    <h2>User Login</h2>
+    <h2>Create Account</h2>
 
     <p class="error">${error}</p>
 
     <form:form
-        action="${pageContext.request.contextPath}/login"
+        action="${pageContext.request.contextPath}/signup"
         method="post"
-        modelAttribute="loginForm">
+        modelAttribute="signupForm">
 
         <label>Email</label>
 
@@ -93,17 +93,17 @@
 
         <form:password
             path="password"
-            placeholder="Enter your password"
+            placeholder="Create your password"
             required="true"/>
 
-        <button type="submit">Login</button>
+        <button type="submit">Register</button>
 
     </form:form>
 
-    <div class="signup-link">
-        Don't have an account?
-        <a href="${pageContext.request.contextPath}/signup">
-            Create Account
+    <div class="login-link">
+        Already have an account?
+        <a href="${pageContext.request.contextPath}/login">
+            Login
         </a>
     </div>
 
