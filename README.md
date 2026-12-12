@@ -1,11 +1,11 @@
 ```
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
-<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 
 <!DOCTYPE html>
 <html>
 <head>
-    <title>My Tickets</title>
+    <title>User Login</title>
 
     <style>
         body {
@@ -16,8 +16,8 @@
         }
 
         .container {
-            max-width: 1000px;
-            margin: auto;
+            width: 400px;
+            margin: 70px auto;
             background: white;
             padding: 25px;
             border-radius: 8px;
@@ -28,41 +28,42 @@
             color: #1d3557;
         }
 
-        table {
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        input {
             width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
+            padding: 10px;
+            margin-top: 5px;
+            box-sizing: border-box;
         }
 
-        th, td {
-            border: 1px solid #ddd;
+        button {
+            width: 100%;
             padding: 12px;
-            text-align: center;
-        }
-
-        th {
-            background-color: #1d3557;
-            color: white;
-        }
-
-        tr:nth-child(even) {
-            background-color: #f2f5f9;
-        }
-
-        .empty {
-            text-align: center;
-            color: #777;
-            padding: 20px;
-        }
-
-        .back-link {
-            display: inline-block;
             margin-top: 20px;
-            padding: 10px 18px;
             background-color: #1d3557;
             color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .error {
+            color: red;
+            text-align: center;
+        }
+
+        .signup-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        a {
+            color: #1d3557;
             text-decoration: none;
-            border-radius: 5px;
         }
     </style>
 </head>
@@ -71,53 +72,40 @@
 
 <div class="container">
 
-    <h2>My Tickets</h2>
+    <h2>User Login</h2>
 
-    <c:choose>
+    <p class="error">${error}</p>
 
-        <c:when test="${not empty tickets}">
+    <form:form
+        action="${pageContext.request.contextPath}/login"
+        method="post"
+        modelAttribute="loginForm">
 
-            <table>
-                <tr>
-                    <th>PNR Number</th>
-                    <th>Booking ID</th>
-                    <th>Passenger Name</th>
-                    <th>Gender</th>
-                    <th>Age</th>
-                    <th>Journey Date</th>
-                    <th>Seat Number</th>
-                </tr>
+        <label>Email</label>
 
-                <c:forEach items="${tickets}" var="ticket">
+        <form:input
+            path="email"
+            type="email"
+            placeholder="Enter your email"
+            required="true"/>
 
-                    <tr>
-                        <td>${ticket.pnrNo}</td>
-                        <td>${ticket.bookingId}</td>
-                        <td>${ticket.passengerName}</td>
-                        <td>${ticket.gender}</td>
-                        <td>${ticket.age}</td>
-                        <td>${ticket.journeyDate}</td>
-                        <td>${ticket.seatNo}</td>
-                    </tr>
+        <label>Password</label>
 
-                </c:forEach>
+        <form:password
+            path="password"
+            placeholder="Enter your password"
+            required="true"/>
 
-            </table>
+        <button type="submit">Login</button>
 
-        </c:when>
+    </form:form>
 
-        <c:otherwise>
-
-            <p class="empty">You have no booked tickets.</p>
-
-        </c:otherwise>
-
-    </c:choose>
-
-    <a class="back-link"
-       href="${pageContext.request.contextPath}/user/dashboard">
-        Back to Dashboard
-    </a>
+    <div class="signup-link">
+        Don't have an account?
+        <a href="${pageContext.request.contextPath}/signup">
+            Create Account
+        </a>
+    </div>
 
 </div>
 
