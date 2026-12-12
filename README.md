@@ -1,11 +1,10 @@
 ```
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
-<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 
 <!DOCTYPE html>
 <html>
 <head>
-    <title>My Bookings</title>
+    <title>User Dashboard</title>
 
     <style>
         body {
@@ -16,43 +15,36 @@
         }
 
         .container {
-            max-width: 1000px;
-            margin: auto;
+            max-width: 800px;
+            margin: 50px auto;
             background: white;
-            padding: 25px;
+            padding: 30px;
             border-radius: 8px;
+            text-align: center;
         }
 
         h2 {
-            text-align: center;
             color: #1d3557;
         }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
+        .menu {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 30px;
         }
 
-        th, td {
-            border: 1px solid #ddd;
-            padding: 12px;
-            text-align: center;
-        }
-
-        th {
+        .menu a {
+            display: block;
+            padding: 14px;
             background-color: #1d3557;
             color: white;
+            text-decoration: none;
+            border-radius: 5px;
         }
 
-        tr:nth-child(even) {
-            background-color: #f2f5f9;
-        }
-
-        .empty {
-            text-align: center;
-            color: #777;
-            padding: 20px;
+        .menu a:hover {
+            background-color: #274c77;
         }
     </style>
 </head>
@@ -61,44 +53,29 @@
 
 <div class="container">
 
-    <h2>My Bookings</h2>
+    <h2>Welcome to Flight Reservation System</h2>
 
-    <c:choose>
+    <p>Manage your flights and bookings from one place.</p>
 
-        <c:when test="${not empty bookings}">
+    <div class="menu">
 
-            <table>
-                <tr>
-                    <th>Booking ID</th>
-                    <th>Flight ID</th>
-                    <th>Booking Date</th>
-                    <th>Total Amount</th>
-                    <th>Status</th>
-                </tr>
+        <a href="${pageContext.request.contextPath}/flights/search">
+            Search Flights
+        </a>
 
-                <c:forEach items="${bookings}" var="booking">
+        <a href="${pageContext.request.contextPath}/booking/my-bookings">
+            My Bookings
+        </a>
 
-                    <tr>
-                        <td>${booking.bookingId}</td>
-                        <td>${booking.flightId}</td>
-                        <td>${booking.bookingDate}</td>
-                        <td>₹${booking.totalAmount}</td>
-                        <td>${booking.bookingStatus}</td>
-                    </tr>
+        <a href="${pageContext.request.contextPath}/tickets/my-tickets">
+            View My Tickets
+        </a>
 
-                </c:forEach>
+        <a href="${pageContext.request.contextPath}/logout">
+            Logout
+        </a>
 
-            </table>
-
-        </c:when>
-
-        <c:otherwise>
-
-            <p class="empty">No bookings found.</p>
-
-        </c:otherwise>
-
-    </c:choose>
+    </div>
 
 </div>
 
