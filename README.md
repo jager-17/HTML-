@@ -1,12 +1,11 @@
-
 ```
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
-<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Booking Confirmation</title>
+    <title>Search Flights</title>
 
     <style>
         body {
@@ -17,45 +16,44 @@
         }
 
         .container {
-            width: 700px;
-            margin: auto;
-            background: white;
+            width: 450px;
+            margin: 50px auto;
+            background-color: white;
             padding: 25px;
             border-radius: 8px;
         }
 
         h2 {
             text-align: center;
-            color: green;
-        }
-
-        .booking-details {
-            background: #eef4ff;
-            padding: 15px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-        }
-
-        .ticket {
-            border: 1px solid #ccc;
-            padding: 15px;
-            margin-bottom: 15px;
-            border-radius: 5px;
-        }
-
-        .ticket h3 {
             color: #1d3557;
         }
 
-        .button {
+        label {
             display: block;
-            text-align: center;
-            background: #1d3557;
-            color: white;
-            padding: 12px;
             margin-top: 15px;
-            text-decoration: none;
-            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 20px;
+            background-color: #1d3557;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .error {
+            color: red;
+            text-align: center;
         }
     </style>
 </head>
@@ -64,84 +62,36 @@
 
 <div class="container">
 
-    <h2>Booking Successful!</h2>
+    <h2>Search Flights</h2>
 
-    <p style="text-align:center;">
-        Your flight has been booked successfully.
-    </p>
+    <p class="error">${error}</p>
 
-    <div class="booking-details">
+    <form:form
+        action="${pageContext.request.contextPath}/flights/search"
+        method="post"
+        modelAttribute="flightSearchForm">
 
-        <h3>Booking Details</h3>
+        <label>Source City</label>
+        <form:input
+            path="source"
+            placeholder="Enter departure city"
+            required="true"/>
 
-        <p>
-            <strong>Booking ID:</strong>
-            ${bookingId}
-        </p>
+        <label>Destination City</label>
+        <form:input
+            path="destination"
+            placeholder="Enter destination city"
+            required="true"/>
 
-        <p>
-            <strong>Booking Status:</strong>
-            ${booking.bookingStatus}
-        </p>
+        <label>Journey Date</label>
+        <form:input
+            path="journeyDate"
+            type="date"
+            required="true"/>
 
-        <p>
-            <strong>Total Amount:</strong>
-            ₹${booking.totalAmount}
-        </p>
+        <button type="submit">Search Flights</button>
 
-    </div>
-
-    <h3>Passenger Tickets</h3>
-
-    <c:forEach items="${tickets}" var="ticket">
-
-        <div class="ticket">
-
-            <h3>Ticket Details</h3>
-
-            <p>
-                <strong>PNR Number:</strong>
-                ${ticket.pnrNo}
-            </p>
-
-            <p>
-                <strong>Passenger Name:</strong>
-                ${ticket.passengerName}
-            </p>
-
-            <p>
-                <strong>Gender:</strong>
-                ${ticket.gender}
-            </p>
-
-            <p>
-                <strong>Age:</strong>
-                ${ticket.age}
-            </p>
-
-            <p>
-                <strong>Journey Date:</strong>
-                ${ticket.journeyDate}
-            </p>
-
-            <p>
-                <strong>Seat Number:</strong>
-                ${ticket.seatNo}
-            </p>
-
-        </div>
-
-    </c:forEach>
-
-    <a class="button"
-       href="${pageContext.request.contextPath}/tickets/my-tickets">
-        View My Tickets
-    </a>
-
-    <a class="button"
-       href="${pageContext.request.contextPath}/flights/search">
-        Book Another Flight
-    </a>
+    </form:form>
 
 </div>
 
