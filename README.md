@@ -1,119 +1,104 @@
 ```
-<%@ page contentType="text/html;charset=UTF-8" language="java" %>
-<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
+package com.flightreservation.controller;
 
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Add New Flight</title>
+import java.util.List;
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f2f5f9;
-            margin: 0;
-            padding: 30px;
+import jakarta.servlet.http.HttpSession;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import com.flightreservation.model.Flight;
+import com.flightreservation.service.FlightService;
+
+@Controller
+@RequestMapping("/admin")
+public class AdminController {
+
+    @Autowired
+    private FlightService flightService;
+
+    // Admin Dashboard
+    @GetMapping("/dashboard")
+    public String showDashboard(HttpSession session) {
+
+        String role = (String) session.getAttribute("userRole");
+
+        if (role == null || !role.equals("ADMIN")) {
+            return "redirect:/login";
         }
 
-        .container {
-            max-width: 550px;
-            margin: auto;
-            background: white;
-            padding: 25px;
-            border-radius: 8px;
+        return "admin/admin-dashboard";
+    }
+
+    // Display All Flights
+    @GetMapping("/flights")
+    public String viewAllFlights(HttpSession session, Model model) {
+
+        String role = (String) session.getAttribute("userRole");
+
+        if (role == null || !role.equals("ADMIN")) {
+            return "redirect:/login";
         }
 
-        h2 {
-            text-align: center;
-            color: #1d3557;
+        List<Flight> flights = flightService.findAllFlights();
+
+        model.addAttribute("flights", flights);
+
+        return "admin/view-flights";
+    }
+
+    // Display Add Flight Form
+    @GetMapping("/add-flight")
+    public String showAddFlightForm(HttpSession session, Model model) {
+
+        String role = (String) session.getAttribute("userRole");
+
+        if (role == null || !role.equals("ADMIN")) {
+            return "redirect:/login";
         }
 
-        label {
-            display: block;
-            margin-top: 15px;
-            font-weight: bold;
+        model.addAttribute("flight", new Flight());
+
+        return "admin/add-flight";
+    }
+
+    // Save New Flight
+    @PostMapping("/add-flight")
+    public String addFlight(
+            @ModelAttribute("flight") Flight flight,
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
+
+        String role = (String) session.getAttribute("userRole");
+
+        if (role == null || !role.equals("ADMIN")) {
+            return "redirect:/login";
         }
 
-        input {
-            width: 100%;
-            padding: 10px;
-            margin-top: 6px;
-            box-sizing: border-box;
-            border: 1px solid #ccc;
-            border-radius: 4px;
+        // Initially, all seats are available
+        flight.setAvailableSeats(flight.getCapacity());
+
+        int result = flightService.saveFlight(flight);
+
+        if (result > 0) {
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    "Flight added successfully!"
+            );
+        } else {
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "Unable to add flight. Please try again."
+            );
         }
 
-        button {
-            width: 100%;
-            padding: 12px;
-            margin-top: 20px;
-            background-color: #1d3557;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-
-        .back {
-            display: block;
-            text-align: center;
-            margin-top: 15px;
-            color: #1d3557;
-            text-decoration: none;
-        }
-
-        .error {
-            color: red;
-            margin-top: 10px;
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="container">
-
-    <h2>Add New Flight</h2>
-
-    <form:form action="${pageContext.request.contextPath}/admin/add-flight"
-               method="post"
-               modelAttribute="flight">
-
-        <label>Flight Number</label>
-        <form:input path="flightNumber" required="required"/>
-
-        <label>Source</label>
-        <form:input path="source" required="required"/>
-
-        <label>Destination</label>
-        <form:input path="destination" required="required"/>
-
-        <label>Departure Time</label>
-        <form:input path="departureTime" required="required"/>
-
-        <label>Arrival Time</label>
-        <form:input path="arrivalTime" required="required"/>
-
-        <label>Journey Date</label>
-        <form:input path="journeyDate" required="required"/>
-
-        <label>Total Capacity</label>
-        <form:input path="capacity" type="number" required="required"/>
-
-        <label>Price Per Seat (₹)</label>
-        <form:input path="pricePerSeat" type="number"
-                    step="0.01" required="required"/>
-
-        <button type="submit">Add Flight</button>
-
-    </form:form>
-
-    <a class="back"
-       href="${pageContext.request.contextPath}/admin/dashboard">
-        Back to Dashboard
-    </a>
-
-</div>
-
-</body>
-</html>
+        return "redirect:/admin/flights";
+    }
+}
