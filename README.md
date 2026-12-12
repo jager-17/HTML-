@@ -1,38 +1,20 @@
 ```
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 
-<div style="background-color:#1d3557; padding:18px; color:white;">
+<div style="
+    background-color:#1d3557;
+    color:white;
+    text-align:center;
+    padding:15px;
+    margin-top:30px;
+">
 
-    <h2 style="margin:0;">
+    <p style="margin:5px;">
         Flight Reservation System
-    </h2>
-
-    <p style="margin:5px 0 0;">
-        Your Journey, Our Responsibility
     </p>
 
-    <nav style="margin-top:15px;">
-
-        <a href="${pageContext.request.contextPath}/user/dashboard"
-           style="color:white; margin-right:20px; text-decoration:none;">
-            Home
-        </a>
-
-        <a href="${pageContext.request.contextPath}/flights/search"
-           style="color:white; margin-right:20px; text-decoration:none;">
-            Search Flights
-        </a>
-
-        <a href="${pageContext.request.contextPath}/booking/my-bookings"
-           style="color:white; margin-right:20px; text-decoration:none;">
-            My Bookings
-        </a>
-
-        <a href="${pageContext.request.contextPath}/tickets/my-tickets"
-           style="color:white; text-decoration:none;">
-            My Tickets
-        </a>
-
-    </nav>
+    <p style="margin:5px;">
+        © 2026 Flight Reservation System. All Rights Reserved.
+    </p>
 
 </div>
