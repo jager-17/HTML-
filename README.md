@@ -1,171 +1,148 @@
 
-package com.flightreservation.form;
+package com.flightreservation.controller;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-public class BookingForm {
-
-    private Long flightId;
-    private int passengerCount;
-
-    private List<PassengerForm> passengers = new ArrayList<>();
-
-    public Long getFlightId() {
-        return flightId;
-    }
-
-    public void setFlightId(Long flightId) {
-        this.flightId = flightId;
-    }
-
-    public int getPassengerCount() {
-        return passengerCount;
-    }
-
-    public void setPassengerCount(int passengerCount) {
-        this.passengerCount = passengerCount;
-    }
-
-    public List<PassengerForm> getPassengers() {
-        return passengers;
-    }
-
-    public void setPassengers(List<PassengerForm> passengers) {
-        this.passengers = passengers;
-    }
-}
-
-
-
-package com.flightreservation.service;
-
-import java.util.List;
-
-import com.flightreservation.model.Booking;
-import com.flightreservation.model.Ticket;
-
-public interface BookingService {
-
-    Long saveBooking(Booking booking);
-
-    Long bookFlight(Booking booking, List<Ticket> tickets);
-
-    Booking findById(Long bookingId);
-
-    List<Booking> findByUserId(Long userId);
-
-    List<Booking> findAllBookings();
-
-    int updateBookingStatus(Long bookingId, String bookingStatus);
-}
-
-
-
-
-
-
-
-package com.flightreservation.service.impl;
-
-import java.util.List;
+import jakarta.servlet.http.HttpSession;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
-import com.flightreservation.dao.BookingDAO;
-import com.flightreservation.dao.FlightDAO;
-import com.flightreservation.dao.TicketDAO;
+import com.flightreservation.form.BookingForm;
+import com.flightreservation.form.PassengerForm;
 import com.flightreservation.model.Booking;
 import com.flightreservation.model.Flight;
 import com.flightreservation.model.Ticket;
 import com.flightreservation.service.BookingService;
+import com.flightreservation.service.FlightService;
 
-@Service
-public class BookingServiceImpl implements BookingService {
-
-    @Autowired
-    private BookingDAO bookingDAO;
-
-    @Autowired
-    private FlightDAO flightDAO;
+@Controller
+@RequestMapping("/booking")
+public class BookingController {
 
     @Autowired
-    private TicketDAO ticketDAO;
+    private FlightService flightService;
 
-    @Override
-    public Long saveBooking(Booking booking) {
-        return bookingDAO.saveBooking(booking);
+    @Autowired
+    private BookingService bookingService;
+
+    // Display booking form
+    @GetMapping("/form")
+    public String showBookingForm(
+            @RequestParam("flightId") Long flightId,
+            @RequestParam("passengerCount") int passengerCount,
+            Model model) {
+
+        Flight flight = flightService.findById(flightId);
+
+        if (flight == null || passengerCount <= 0
+                || flight.getAvailableSeats() < passengerCount) {
+            return "redirect:/flights/search";
+        }
+
+        BookingForm bookingForm = new BookingForm();
+        bookingForm.setFlightId(flightId);
+        bookingForm.setPassengerCount(passengerCount);
+
+        for (int i = 0; i < passengerCount; i++) {
+            bookingForm.getPassengers().add(new PassengerForm());
+        }
+
+        model.addAttribute("flight", flight);
+        model.addAttribute("bookingForm", bookingForm);
+
+        return "user/booking-form";
     }
 
-    @Override
-    @Transactional
-    public Long bookFlight(Booking booking, List<Ticket> tickets) {
+    // Process flight booking
+    @PostMapping("/confirm")
+    public String confirmBooking(
+            @ModelAttribute("bookingForm") BookingForm bookingForm,
+            HttpSession session,
+            Model model) {
 
-        Flight flight = flightDAO.findById(booking.getFlightId());
+        Long userId = (Long) session.getAttribute("userId");
+
+        if (userId == null) {
+            return "redirect:/login";
+        }
+
+        Flight flight = flightService.findById(bookingForm.getFlightId());
 
         if (flight == null) {
-            throw new IllegalArgumentException("Flight not found.");
+            return "redirect:/flights/search";
         }
 
-        if (tickets == null || tickets.isEmpty()) {
-            throw new IllegalArgumentException("Passenger details are required.");
+        List<PassengerForm> passengers = bookingForm.getPassengers();
+
+        if (passengers == null || passengers.isEmpty()
+                || passengers.size() != bookingForm.getPassengerCount()
+                || passengers.size() > flight.getAvailableSeats()) {
+
+            model.addAttribute("flight", flight);
+            model.addAttribute("bookingForm", bookingForm);
+            model.addAttribute("error", "Invalid passenger details or seat count.");
+            return "user/booking-form";
         }
 
-        int passengerCount = tickets.size();
+        BigDecimal totalAmount = flight.getPricePerSeat()
+                .multiply(BigDecimal.valueOf(passengers.size()));
 
-        if (flight.getAvailableSeats() < passengerCount) {
-            throw new IllegalStateException("Not enough seats available.");
-        }
+        Booking booking = new Booking();
+        booking.setUserId(userId);
+        booking.setFlightId(flight.getFlightId());
+        booking.setTotalAmount(totalAmount);
 
-        Long bookingId = bookingDAO.saveBooking(booking);
+        List<Ticket> tickets = new ArrayList<>();
 
-        if (bookingId == null) {
-            throw new IllegalStateException("Booking could not be saved.");
-        }
+        for (PassengerForm passenger : passengers) {
 
-        for (Ticket ticket : tickets) {
+            if (passenger.getPassengerName() == null
+                    || passenger.getPassengerName().isBlank()
+                    || passenger.getGender() == null
+                    || passenger.getGender().isBlank()
+                    || passenger.getAge() <= 0) {
 
-            ticket.setBookingId(bookingId);
-
-            int result = ticketDAO.saveTicket(ticket);
-
-            if (result <= 0) {
-                throw new IllegalStateException("Ticket could not be generated.");
+                model.addAttribute("flight", flight);
+                model.addAttribute("bookingForm", bookingForm);
+                model.addAttribute("error", "Please enter valid passenger details.");
+                return "user/booking-form";
             }
+
+            Ticket ticket = new Ticket();
+            ticket.setPassengerName(passenger.getPassengerName());
+            ticket.setGender(passenger.getGender());
+            ticket.setAge(passenger.getAge());
+            ticket.setJourneyDate(flight.getJourneyDate());
+            ticket.setSeatNo("TO BE ASSIGNED");
+
+            tickets.add(ticket);
         }
 
-        int remainingSeats =
-                flight.getAvailableSeats() - passengerCount;
+        try {
+            Long bookingId = bookingService.bookFlight(booking, tickets);
 
-        int updated = flightDAO.updateAvailableSeats(
-                flight.getFlightId(), remainingSeats);
+            model.addAttribute("bookingId", bookingId);
+            model.addAttribute("tickets", tickets);
+            model.addAttribute("booking", booking);
 
-        if (updated <= 0) {
-            throw new IllegalStateException("Seat availability update failed.");
+            return "user/booking-confirmation";
+
+        } catch (IllegalArgumentException | IllegalStateException e) {
+
+            model.addAttribute("flight", flight);
+            model.addAttribute("bookingForm", bookingForm);
+            model.addAttribute("error", e.getMessage());
+
+            return "user/booking-form";
         }
-
-        return bookingId;
-    }
-
-    @Override
-    public Booking findById(Long bookingId) {
-        return bookingDAO.findById(bookingId);
-    }
-
-    @Override
-    public List<Booking> findByUserId(Long userId) {
-        return bookingDAO.findByUserId(userId);
-    }
-
-    @Override
-    public List<Booking> findAllBookings() {
-        return bookingDAO.findAllBookings();
-    }
-
-    @Override
-    public int updateBookingStatus(Long bookingId, String bookingStatus) {
-        return bookingDAO.updateBookingStatus(bookingId, bookingStatus);
     }
 }
