@@ -1,142 +1,139 @@
 ```
-package com.flightreservation.model;
 
+package com.flightreservation.contoller;
+
+import java.beans.PropertyEditorSupport;
 import java.sql.Date;
+import java.time.LocalDate;
+import java.util.List;
 
-import org.springframework.format.annotation.DateTimeFormat;
+import jakarta.servlet.http.HttpSession;
 
-public class Flight {
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.WebDataBinder;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-    private Long flightId;
-    private String flightNumber;
-    private String source;
-    private String destination;
-    private String departureTime;
-    private String arrivalTime;
-    private int capacity;
-    private double pricePerSeat;
+import com.flightreservation.model.Flight;
+import com.flightreservation.service.FlightService;
 
-    @DateTimeFormat(pattern = "yyyy-MM-dd")
-    private Date journeyDate;
+@Controller
+@RequestMapping("/admin")
+public class AdminController {
 
-    private int availableSeats;
+    @Autowired
+    private FlightService flightService;
 
-    // Default constructor
-    public Flight() {
+    // Convert HTML date input into java.sql.Date
+    @InitBinder
+    public void initBinder(WebDataBinder binder) {
+
+        binder.registerCustomEditor(Date.class,
+                new PropertyEditorSupport() {
+
+                    @Override
+                    public void setAsText(String text) {
+
+                        if (text == null || text.trim().isEmpty()) {
+                            setValue(null);
+                        } else {
+                            setValue(Date.valueOf(
+                                    LocalDate.parse(text.trim())));
+                        }
+                    }
+
+                    @Override
+                    public String getAsText() {
+
+                        Date date = (Date) getValue();
+
+                        return date == null ? "" : date.toString();
+                    }
+                });
     }
 
-    // Existing constructor
-    public Flight(Long flightId, String flightNumber, String source,
-                  String destination, String departureTime,
-                  String arrivalTime, int capacity,
-                  double pricePerSeat) {
+    // Admin Dashboard
+    @GetMapping("/dashboard")
+    public String showDashboard(HttpSession session) {
 
-        this.flightId = flightId;
-        this.flightNumber = flightNumber;
-        this.source = source;
-        this.destination = destination;
-        this.departureTime = departureTime;
-        this.arrivalTime = arrivalTime;
-        this.capacity = capacity;
-        this.pricePerSeat = pricePerSeat;
+        String role = (String) session.getAttribute("userRole");
+
+        if (role == null || !role.equals("ADMIN")) {
+            return "redirect:/login";
+        }
+
+        return "admin/admin-dashboard";
     }
 
-    // Constructor with journey date and available seats
-    public Flight(Long flightId, String flightNumber, String source,
-                  String destination, String departureTime,
-                  String arrivalTime, int capacity,
-                  double pricePerSeat, Date journeyDate,
-                  int availableSeats) {
+    // Display All Flights
+    @GetMapping("/flights")
+    public String viewAllFlights(HttpSession session, Model model) {
 
-        this.flightId = flightId;
-        this.flightNumber = flightNumber;
-        this.source = source;
-        this.destination = destination;
-        this.departureTime = departureTime;
-        this.arrivalTime = arrivalTime;
-        this.capacity = capacity;
-        this.pricePerSeat = pricePerSeat;
-        this.journeyDate = journeyDate;
-        this.availableSeats = availableSeats;
+        String role = (String) session.getAttribute("userRole");
+
+        if (role == null || !role.equals("ADMIN")) {
+            return "redirect:/login";
+        }
+
+        List<Flight> flights = flightService.findAllFlights();
+
+        model.addAttribute("flights", flights);
+
+        return "admin/view-flights";
     }
 
-    public Long getFlightId() {
-        return flightId;
+    // Display Add Flight Form
+    @GetMapping("/add-flight")
+    public String showAddFlightForm(HttpSession session, Model model) {
+
+        String role = (String) session.getAttribute("userRole");
+
+        if (role == null || !role.equals("ADMIN")) {
+            return "redirect:/login";
+        }
+
+        model.addAttribute("flight", new Flight());
+
+        return "admin/add-flight";
     }
 
-    public void setFlightId(Long flightId) {
-        this.flightId = flightId;
-    }
+    // Save New Flight
+    @PostMapping("/add-flight")
+    public String addFlight(
+            @ModelAttribute("flight") Flight flight,
+            HttpSession session,
+            RedirectAttributes redirectAttributes) {
 
-    public String getFlightNumber() {
-        return flightNumber;
-    }
+        String role = (String) session.getAttribute("userRole");
 
-    public void setFlightNumber(String flightNumber) {
-        this.flightNumber = flightNumber;
-    }
+        if (role == null || !role.equals("ADMIN")) {
+            return "redirect:/login";
+        }
 
-    public String getSource() {
-        return source;
-    }
+        // Initially, all seats are available
+        flight.setAvailableSeats(flight.getCapacity());
 
-    public void setSource(String source) {
-        this.source = source;
-    }
+        int result = flightService.saveFlight(flight);
 
-    public String getDestination() {
-        return destination;
-    }
+        if (result > 0) {
 
-    public void setDestination(String destination) {
-        this.destination = destination;
-    }
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    "Flight added successfully!");
 
-    public String getDepartureTime() {
-        return departureTime;
-    }
+        } else {
 
-    public void setDepartureTime(String departureTime) {
-        this.departureTime = departureTime;
-    }
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    "Unable to add flight. Please try again.");
+        }
 
-    public String getArrivalTime() {
-        return arrivalTime;
-    }
-
-    public void setArrivalTime(String arrivalTime) {
-        this.arrivalTime = arrivalTime;
-    }
-
-    public int getCapacity() {
-        return capacity;
-    }
-
-    public void setCapacity(int capacity) {
-        this.capacity = capacity;
-    }
-
-    public double getPricePerSeat() {
-        return pricePerSeat;
-    }
-
-    public void setPricePerSeat(double pricePerSeat) {
-        this.pricePerSeat = pricePerSeat;
-    }
-
-    public Date getJourneyDate() {
-        return journeyDate;
-    }
-
-    public void setJourneyDate(Date journeyDate) {
-        this.journeyDate = journeyDate;
-    }
-
-    public int getAvailableSeats() {
-        return availableSeats;
-    }
-
-    public void setAvailableSeats(int availableSeats) {
-        this.availableSeats = availableSeats;
+        return "redirect:/admin/flights";
     }
 }
