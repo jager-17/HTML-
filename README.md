@@ -11,30 +11,43 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
-import com.flightreservation.model.Ticket;
-import com.flightreservation.service.TicketService;
+import com.flightreservation.model.Flight;
+import com.flightreservation.service.FlightService;
 
 @Controller
-@RequestMapping("/tickets")
-public class TicketController {
+@RequestMapping("/admin")
+public class AdminController {
 
     @Autowired
-    private TicketService ticketService;
+    private FlightService flightService;
 
-    // Display tickets of logged-in user
-    @GetMapping("/my-tickets")
-    public String viewMyTickets(HttpSession session, Model model) {
+    // Admin dashboard
+    @GetMapping("/dashboard")
+    public String showDashboard(HttpSession session) {
 
-        Long userId = (Long) session.getAttribute("userId");
+        String role = (String) session.getAttribute("userRole");
 
-        if (userId == null) {
+        if (role == null || !role.equals("ADMIN")) {
             return "redirect:/login";
         }
 
-        List<Ticket> tickets = ticketService.findByUserId(userId);
+        return "admin/dashboard";
+    }
 
-        model.addAttribute("tickets", tickets);
+    // Display all flights
+    @GetMapping("/flights")
+    public String viewAllFlights(HttpSession session, Model model) {
 
-        return "user/view-tickets";
+        String role = (String) session.getAttribute("userRole");
+
+        if (role == null || !role.equals("ADMIN")) {
+            return "redirect:/login";
+        }
+
+        List<Flight> flights = flightService.findAllFlights();
+
+        model.addAttribute("flights", flights);
+
+        return "admin/manage-flights";
     }
 }
