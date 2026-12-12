@@ -1,11 +1,11 @@
 ```
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
-<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Search Flights</title>
+    <title>My Bookings</title>
 
     <style>
         body {
@@ -16,9 +16,9 @@
         }
 
         .container {
-            width: 450px;
-            margin: 50px auto;
-            background-color: white;
+            max-width: 1000px;
+            margin: auto;
+            background: white;
             padding: 25px;
             border-radius: 8px;
         }
@@ -28,32 +28,31 @@
             color: #1d3557;
         }
 
-        label {
-            display: block;
-            margin-top: 15px;
-            font-weight: bold;
-        }
-
-        input {
+        table {
             width: 100%;
-            padding: 10px;
-            margin-top: 5px;
-            box-sizing: border-box;
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
+            border-collapse: collapse;
             margin-top: 20px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: center;
+        }
+
+        th {
             background-color: #1d3557;
             color: white;
-            border: none;
-            cursor: pointer;
         }
 
-        .error {
-            color: red;
+        tr:nth-child(even) {
+            background-color: #f2f5f9;
+        }
+
+        .empty {
             text-align: center;
+            color: #777;
+            padding: 20px;
         }
     </style>
 </head>
@@ -62,36 +61,44 @@
 
 <div class="container">
 
-    <h2>Search Flights</h2>
+    <h2>My Bookings</h2>
 
-    <p class="error">${error}</p>
+    <c:choose>
 
-    <form:form
-        action="${pageContext.request.contextPath}/flights/search"
-        method="post"
-        modelAttribute="flightSearchForm">
+        <c:when test="${not empty bookings}">
 
-        <label>Source City</label>
-        <form:input
-            path="source"
-            placeholder="Enter departure city"
-            required="true"/>
+            <table>
+                <tr>
+                    <th>Booking ID</th>
+                    <th>Flight ID</th>
+                    <th>Booking Date</th>
+                    <th>Total Amount</th>
+                    <th>Status</th>
+                </tr>
 
-        <label>Destination City</label>
-        <form:input
-            path="destination"
-            placeholder="Enter destination city"
-            required="true"/>
+                <c:forEach items="${bookings}" var="booking">
 
-        <label>Journey Date</label>
-        <form:input
-            path="journeyDate"
-            type="date"
-            required="true"/>
+                    <tr>
+                        <td>${booking.bookingId}</td>
+                        <td>${booking.flightId}</td>
+                        <td>${booking.bookingDate}</td>
+                        <td>₹${booking.totalAmount}</td>
+                        <td>${booking.bookingStatus}</td>
+                    </tr>
 
-        <button type="submit">Search Flights</button>
+                </c:forEach>
 
-    </form:form>
+            </table>
+
+        </c:when>
+
+        <c:otherwise>
+
+            <p class="empty">No bookings found.</p>
+
+        </c:otherwise>
+
+    </c:choose>
 
 </div>
 
