@@ -1,113 +1,38 @@
 ```
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
-<%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %>
 
-<!DOCTYPE html>
-<html>
-<head>
-    <title>User Registration</title>
+<div style="background-color:#1d3557; padding:18px; color:white;">
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f2f5f9;
-            margin: 0;
-            padding: 30px;
-        }
+    <h2 style="margin:0;">
+        Flight Reservation System
+    </h2>
 
-        .container {
-            width: 400px;
-            margin: 70px auto;
-            background: white;
-            padding: 25px;
-            border-radius: 8px;
-        }
+    <p style="margin:5px 0 0;">
+        Your Journey, Our Responsibility
+    </p>
 
-        h2 {
-            text-align: center;
-            color: #1d3557;
-        }
+    <nav style="margin-top:15px;">
 
-        label {
-            display: block;
-            margin-top: 15px;
-            font-weight: bold;
-        }
-
-        input {
-            width: 100%;
-            padding: 10px;
-            margin-top: 5px;
-            box-sizing: border-box;
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
-            margin-top: 20px;
-            background-color: #1d3557;
-            color: white;
-            border: none;
-            cursor: pointer;
-        }
-
-        .error {
-            color: red;
-            text-align: center;
-        }
-
-        .login-link {
-            text-align: center;
-            margin-top: 20px;
-        }
-
-        a {
-            color: #1d3557;
-            text-decoration: none;
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="container">
-
-    <h2>Create Account</h2>
-
-    <p class="error">${error}</p>
-
-    <form:form
-        action="${pageContext.request.contextPath}/signup"
-        method="post"
-        modelAttribute="signupForm">
-
-        <label>Email</label>
-
-        <form:input
-            path="email"
-            type="email"
-            placeholder="Enter your email"
-            required="true"/>
-
-        <label>Password</label>
-
-        <form:password
-            path="password"
-            placeholder="Create your password"
-            required="true"/>
-
-        <button type="submit">Register</button>
-
-    </form:form>
-
-    <div class="login-link">
-        Already have an account?
-        <a href="${pageContext.request.contextPath}/login">
-            Login
+        <a href="${pageContext.request.contextPath}/user/dashboard"
+           style="color:white; margin-right:20px; text-decoration:none;">
+            Home
         </a>
-    </div>
+
+        <a href="${pageContext.request.contextPath}/flights/search"
+           style="color:white; margin-right:20px; text-decoration:none;">
+            Search Flights
+        </a>
+
+        <a href="${pageContext.request.contextPath}/booking/my-bookings"
+           style="color:white; margin-right:20px; text-decoration:none;">
+            My Bookings
+        </a>
+
+        <a href="${pageContext.request.contextPath}/tickets/my-tickets"
+           style="color:white; text-decoration:none;">
+            My Tickets
+        </a>
+
+    </nav>
 
 </div>
-
-</body>
-</html>
