@@ -1,10 +1,11 @@
 ```
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 
 <!DOCTYPE html>
 <html>
 <head>
-    <title>User Dashboard</title>
+    <title>My Tickets</title>
 
     <style>
         body {
@@ -15,36 +16,53 @@
         }
 
         .container {
-            max-width: 800px;
-            margin: 50px auto;
+            max-width: 1000px;
+            margin: auto;
             background: white;
-            padding: 30px;
+            padding: 25px;
             border-radius: 8px;
-            text-align: center;
         }
 
         h2 {
+            text-align: center;
             color: #1d3557;
         }
 
-        .menu {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-            margin-top: 30px;
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
         }
 
-        .menu a {
-            display: block;
-            padding: 14px;
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #1d3557;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f2f5f9;
+        }
+
+        .empty {
+            text-align: center;
+            color: #777;
+            padding: 20px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 10px 18px;
             background-color: #1d3557;
             color: white;
             text-decoration: none;
             border-radius: 5px;
-        }
-
-        .menu a:hover {
-            background-color: #274c77;
         }
     </style>
 </head>
@@ -53,29 +71,53 @@
 
 <div class="container">
 
-    <h2>Welcome to Flight Reservation System</h2>
+    <h2>My Tickets</h2>
 
-    <p>Manage your flights and bookings from one place.</p>
+    <c:choose>
 
-    <div class="menu">
+        <c:when test="${not empty tickets}">
 
-        <a href="${pageContext.request.contextPath}/flights/search">
-            Search Flights
-        </a>
+            <table>
+                <tr>
+                    <th>PNR Number</th>
+                    <th>Booking ID</th>
+                    <th>Passenger Name</th>
+                    <th>Gender</th>
+                    <th>Age</th>
+                    <th>Journey Date</th>
+                    <th>Seat Number</th>
+                </tr>
 
-        <a href="${pageContext.request.contextPath}/booking/my-bookings">
-            My Bookings
-        </a>
+                <c:forEach items="${tickets}" var="ticket">
 
-        <a href="${pageContext.request.contextPath}/tickets/my-tickets">
-            View My Tickets
-        </a>
+                    <tr>
+                        <td>${ticket.pnrNo}</td>
+                        <td>${ticket.bookingId}</td>
+                        <td>${ticket.passengerName}</td>
+                        <td>${ticket.gender}</td>
+                        <td>${ticket.age}</td>
+                        <td>${ticket.journeyDate}</td>
+                        <td>${ticket.seatNo}</td>
+                    </tr>
 
-        <a href="${pageContext.request.contextPath}/logout">
-            Logout
-        </a>
+                </c:forEach>
 
-    </div>
+            </table>
+
+        </c:when>
+
+        <c:otherwise>
+
+            <p class="empty">You have no booked tickets.</p>
+
+        </c:otherwise>
+
+    </c:choose>
+
+    <a class="back-link"
+       href="${pageContext.request.contextPath}/user/dashboard">
+        Back to Dashboard
+    </a>
 
 </div>
 
