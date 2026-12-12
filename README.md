@@ -1,4 +1,4 @@
-
+```
 USE flight_reservation;
 
 DESCRIBE tickets;
