@@ -1,116 +1,146 @@
 ```
-package com.flightreservation.dao.impl;
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Flight Reservation System</title>
 
-import java.sql.Date;
-import java.util.List;
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f2f6fc;
+        }
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
-import org.springframework.stereotype.Repository;
+        .navbar {
+            background-color: #142d4e;
+            color: white;
+            padding: 18px 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
 
-import com.flightreservation.dao.FlightDAO;
-import com.flightreservation.model.Flight;
+        .navbar h2 {
+            margin: 0;
+        }
 
-@Repository
-public class FlightDAOImpl implements FlightDAO {
+        .navbar a {
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+        }
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
+        .container {
+            width: 70%;
+            margin: 90px auto;
+            text-align: center;
+        }
 
-    // Save a new flight
-    @Override
-    public int saveFlight(Flight flight) {
+        .container h1 {
+            color: #142d4e;
+            font-size: 34px;
+        }
 
-        String sql = "INSERT INTO flights "
-                + "(flight_number, source, destination, departure_time, "
-                + "arrival_time, capacity, price_per_seat, journey_date, available_seats) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        .container p {
+            color: #555;
+            margin-bottom: 35px;
+        }
 
-        return jdbcTemplate.update(
-                sql,
-                flight.getFlightNumber(),
-                flight.getSource(),
-                flight.getDestination(),
-                flight.getDepartureTime(),
-                flight.getArrivalTime(),
-                flight.getCapacity(),
-                flight.getPricePerSeat(),
-                flight.getJourneyDate(),
-                flight.getAvailableSeats()
-        );
-    }
+        .search-box {
+            background-color: white;
+            padding: 35px;
+            border-radius: 10px;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
+        }
 
-    // Find flight by ID
-    @Override
-    public Flight findById(Long flightId) {
+        .search-box form {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
 
-        String sql = "SELECT * FROM flights WHERE flight_id = ?";
+        .search-box input {
+            padding: 13px;
+            width: 30%;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
 
-        List<Flight> flights = jdbcTemplate.query(
-                sql,
-                flightRowMapper,
-                flightId
-        );
+        .search-box button {
+            padding: 13px 25px;
+            background-color: #1769aa;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
 
-        return flights.isEmpty() ? null : flights.get(0);
-    }
+        .search-box button:hover {
+            background-color: #104d80;
+        }
 
-    // Find all flights
-    @Override
-    public List<Flight> findAllFlights() {
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+    </style>
+</head>
 
-        String sql = "SELECT * FROM flights";
+<body>
 
-        return jdbcTemplate.query(sql, flightRowMapper);
-    }
+    <div class="navbar">
 
-    // Search flights by source, destination and journey date
-    @Override
-    public List<Flight> searchFlights(
-            String source,
-            String destination,
-            Date journeyDate) {
+        <h2>Flight Reservation</h2>
 
-        String sql = "SELECT * FROM flights "
-                + "WHERE source = ? AND destination = ? "
-                + "AND journey_date = ?";
+        <div>
+            <a href="${pageContext.request.contextPath}/login">Login</a>
 
-        return jdbcTemplate.query(
-                sql,
-                flightRowMapper,
-                source,
-                destination,
-                journeyDate
-        );
-    }
+            <a href="${pageContext.request.contextPath}/signup">Sign Up</a>
+        </div>
 
-    // Update available seats
-    @Override
-    public int updateAvailableSeats(Long flightId, int seats) {
+    </div>
 
-        String sql = "UPDATE flights SET available_seats = ? "
-                + "WHERE flight_id = ?";
+    <div class="container">
 
-        return jdbcTemplate.update(sql, seats, flightId);
-    }
+        <h1>Find Your Next Flight</h1>
 
-    // Map database records to Flight objects
-    private final RowMapper<Flight> flightRowMapper = (rs, rowNum) -> {
+        <p>Search flights and plan your journey with us.</p>
 
-        Flight flight = new Flight();
+        <div class="search-box">
 
-        flight.setFlightId(rs.getLong("flight_id"));
-        flight.setFlightNumber(rs.getString("flight_number"));
-        flight.setSource(rs.getString("source"));
-        flight.setDestination(rs.getString("destination"));
-        flight.setDepartureTime(rs.getString("departure_time"));
-        flight.setArrivalTime(rs.getString("arrival_time"));
-        flight.setCapacity(rs.getInt("capacity"));
-        flight.setPricePerSeat(rs.getDouble("price_per_seat"));
-        flight.setJourneyDate(rs.getDate("journey_date"));
-        flight.setAvailableSeats(rs.getInt("available_seats"));
+            <form action="${pageContext.request.contextPath}/flights/search"
+                  method="post">
 
-        return flight;
-    };
-}
+                <input type="text"
+                       name="source"
+                       placeholder="Enter Source"
+                       required>
+
+                <input type="text"
+                       name="destination"
+                       placeholder="Enter Destination"
+                       required>
+
+                <input type="date"
+                       name="journeyDate"
+                       required>
+
+                <button type="submit">Search Flights</button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <div class="footer">
+        <p>Flight Reservation System</p>
+    </div>
+
+</body>
+</html>
