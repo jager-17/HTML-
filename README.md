@@ -3,11 +3,10 @@
 package com.flightreservation.contoller;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.eq;
-import static org.mockito.Mockito.any;
+
+import jakarta.servlet.http.HttpSession;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -23,16 +22,19 @@ import com.flightreservation.model.User;
 import com.flightreservation.service.UserService;
 
 @RunWith(MockitoJUnitRunner.class)
-public class SignupControllerTest {
+public class LoginControllerTest {
 
     @Mock
     private UserService userService;
 
     @Mock
+    private HttpSession session;
+
+    @Mock
     private Model model;
 
     @InjectMocks
-    private SignupController signupController;
+    private LoginController loginController;
 
     private User user;
 
@@ -41,53 +43,131 @@ public class SignupControllerTest {
 
         user = new User();
 
+        user.setUserId(1L);
         user.setEmail("test@gmail.com");
         user.setPassword("test123");
         user.setRole("USER");
     }
 
-    // Test 1: Show Signup Page
+    // Test 1: Show Login Page
     @Test
-    public void testShowSignupPage() {
+    public void testShowLoginPage() {
 
-        String result = signupController.showSignupPage(model);
+        String result = loginController.showLoginPage();
 
-        assertEquals("auth/signup", result);
-
-        verify(model).addAttribute(
-                eq("user"),
-                any(User.class)
-        );
+        assertEquals("auth/login", result);
     }
 
-    // Test 2: Successful User Registration
+    // Test 2: Successful USER Login
     @Test
-    public void testRegisterUserSuccessfully() {
-
-        when(userService.findByEmail("test@gmail.com"))
-                .thenReturn(null);
-
-        String result = signupController.registerUser(user, model);
-
-        assertEquals("redirect:/login", result);
-
-        verify(userService).saveUser(user);
-    }
-
-    // Test 3: Registration With Existing Email
-    @Test
-    public void testRegisterUserWithExistingEmail() {
+    public void testLoginUserSuccessfully() {
 
         when(userService.findByEmail("test@gmail.com"))
                 .thenReturn(user);
 
-        String result = signupController.registerUser(user, model);
+        String result = loginController.loginUser(
+                "test@gmail.com",
+                "test123",
+                "USER",
+                session,
+                model
+        );
 
-        assertEquals("auth/signup", result);
+        assertEquals("redirect:/user/dashboard", result);
+
+        verify(session).setAttribute("userId", 1L);
+        verify(session).setAttribute("userRole", "USER");
+    }
+
+    // Test 3: Successful ADMIN Login
+    @Test
+    public void testAdminLoginSuccessfully() {
+
+        user.setRole("ADMIN");
+
+        when(userService.findByEmail("test@gmail.com"))
+                .thenReturn(user);
+
+        String result = loginController.loginUser(
+                "test@gmail.com",
+                "test123",
+                "ADMIN",
+                session,
+                model
+        );
+
+        assertEquals("redirect:/admin/dashboard", result);
+
+        verify(session).setAttribute("userId", 1L);
+        verify(session).setAttribute("userRole", "ADMIN");
+    }
+
+    // Test 4: Invalid Password
+    @Test
+    public void testLoginWithInvalidPassword() {
+
+        when(userService.findByEmail("test@gmail.com"))
+                .thenReturn(user);
+
+        String result = loginController.loginUser(
+                "test@gmail.com",
+                "wrong123",
+                "USER",
+                session,
+                model
+        );
+
+        assertEquals("auth/login", result);
 
         verify(model).addAttribute(
                 "errorMessage",
-                "Email already registered!"
+                "Invalid Email, Password or Role!"
+        );
+    }
+
+    // Test 5: User Does Not Exist
+    @Test
+    public void testLoginWithInvalidEmail() {
+
+        when(userService.findByEmail("wrong@gmail.com"))
+                .thenReturn(null);
+
+        String result = loginController.loginUser(
+                "wrong@gmail.com",
+                "test123",
+                "USER",
+                session,
+                model
+        );
+
+        assertEquals("auth/login", result);
+
+        verify(model).addAttribute(
+                "errorMessage",
+                "Invalid Email, Password or Role!"
+        );
+    }
+
+    // Test 6: Incorrect Role
+    @Test
+    public void testLoginWithIncorrectRole() {
+
+        when(userService.findByEmail("test@gmail.com"))
+                .thenReturn(user);
+
+        String result = loginController.loginUser(
+                "test@gmail.com",
+                "test123",
+                "ADMIN",
+                session,
+                model
+        );
+
+        assertEquals("auth/login", result);
+
+        verify(model).addAttribute(
+                "errorMessage",
+                "Invalid Email, Password or Role!"
         );
     }
 }
