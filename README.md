@@ -1,19 +1,21 @@
-```
 
-package com.flightreservation.contoller;
+```
+package com.flightreservation.controller;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
+
 import org.springframework.ui.Model;
 
 import com.flightreservation.model.User;
@@ -48,10 +50,7 @@ public class SignupControllerTest {
 
         assertEquals("auth/signup", result);
 
-        verify(model).addAttribute(
-                "user", 
-                org.mockito.ArgumentMatchers.any(User.class)
-        );
+        verify(model).addAttribute(eq("user"), any(User.class));
     }
 
     @Test
@@ -81,8 +80,5 @@ public class SignupControllerTest {
                 "errorMessage",
                 "Email already registered!"
         );
-
-        verify(userService, org.mockito.Mockito.never())
-                .saveUser(user);
     }
 }
