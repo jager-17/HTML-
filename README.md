@@ -1,237 +1,244 @@
 ```
+package com.deloitte.service;
+
+import com.deloitte.dto.IssueRequest;
+import com.deloitte.dto.IssueResponse;
+
+import java.util.List;
+
+public interface IssueService {
+
+    IssueResponse createIssue(IssueRequest request);
+
+    IssueResponse getIssueById(Long id);
+
+    List<IssueResponse> getAllIssues();
+
+    IssueResponse updateIssue(Long id, IssueRequest request);
+
+    List<IssueResponse> getIssuesByProjectId(Long projectId);
+
+    List<IssueResponse> getIssuesByOwnerId(Long ownerId);
+
+    List<IssueResponse> getIssuesByAssigneeId(Long assigneeId);
+}
 
 
 
-package com.deloitte.dto;
 
-import com.deloitte.enums.IssueType;
-import com.deloitte.enums.Priority;
+
+
+package com.deloitte.service;
+
+import com.deloitte.dto.IssueRequest;
+import com.deloitte.dto.IssueResponse;
+import com.deloitte.entity.Issue;
 import com.deloitte.enums.Status;
+import com.deloitte.exception.InvalidIssueException;
+import com.deloitte.exception.IssueNotFoundException;
+import com.deloitte.repository.IssueRepository;
+
+import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.List;
 
-public class IssueResponse {
+@Service
+public class IssueServiceImpl implements IssueService {
 
-    private Long id;
-    private String summary;
-    private String description;
-    private Long projectId;
-    private Long assigneeId;
-    private Long createdBy;
-    private Priority priority;
-    private Status status;
-    private LocalDate createdAt;
-    private LocalDate lastUpdated;
-    private String sprint;
-    private Integer storyPoint;
-    private String tags;
-    private IssueType type;
+    private final IssueRepository issueRepository;
 
-    public IssueResponse() {
+    public IssueServiceImpl(IssueRepository issueRepository) {
+        this.issueRepository = issueRepository;
     }
 
-    public Long getId() {
-        return id;
+    @Override
+    public IssueResponse createIssue(IssueRequest request) {
+
+        validateIssue(request);
+
+        Issue issue = new Issue();
+
+        issue.setSummary(request.getSummary());
+        issue.setDescription(request.getDescription());
+        issue.setProjectId(request.getProjectId());
+        issue.setAssigneeId(request.getAssigneeId());
+        issue.setCreatedBy(request.getCreatedBy());
+        issue.setPriority(request.getPriority());
+
+        issue.setStatus(
+                request.getStatus() != null
+                        ? request.getStatus()
+                        : Status.OPEN
+        );
+
+        issue.setCreatedAt(
+                request.getCreatedAt() != null
+                        ? request.getCreatedAt()
+                        : LocalDate.now()
+        );
+
+        issue.setLastUpdated(LocalDate.now());
+        issue.setSprint(request.getSprint());
+        issue.setStoryPoint(request.getStoryPoint());
+        issue.setTags(request.getTags());
+        issue.setType(request.getType());
+
+        Issue savedIssue = issueRepository.save(issue);
+
+        return convertToResponse(savedIssue);
     }
 
-    public void setId(Long id) {
-        this.id = id;
+    @Override
+    public IssueResponse getIssueById(Long id) {
+
+        Issue issue = issueRepository.findById(id)
+                .orElseThrow(() ->
+                        new IssueNotFoundException(
+                                "Issue not found with ID: " + id
+                        )
+                );
+
+        return convertToResponse(issue);
     }
 
-    public String getSummary() {
-        return summary;
+    @Override
+    public List<IssueResponse> getAllIssues() {
+
+        return issueRepository.findAll()
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
     }
 
-    public void setSummary(String summary) {
-        this.summary = summary;
+    @Override
+    public IssueResponse updateIssue(Long id, IssueRequest request) {
+
+        Issue issue = issueRepository.findById(id)
+                .orElseThrow(() ->
+                        new IssueNotFoundException(
+                                "Issue not found with ID: " + id
+                        )
+                );
+
+        if (request.getSummary() != null) {
+            issue.setSummary(request.getSummary());
+        }
+
+        if (request.getDescription() != null) {
+            issue.setDescription(request.getDescription());
+        }
+
+        if (request.getProjectId() != null) {
+            issue.setProjectId(request.getProjectId());
+        }
+
+        if (request.getAssigneeId() != null) {
+            issue.setAssigneeId(request.getAssigneeId());
+        }
+
+        if (request.getPriority() != null) {
+            issue.setPriority(request.getPriority());
+        }
+
+        if (request.getStatus() != null) {
+            issue.setStatus(request.getStatus());
+        }
+
+        if (request.getSprint() != null) {
+            issue.setSprint(request.getSprint());
+        }
+
+        if (request.getStoryPoint() != null) {
+            issue.setStoryPoint(request.getStoryPoint());
+        }
+
+        if (request.getTags() != null) {
+            issue.setTags(request.getTags());
+        }
+
+        if (request.getType() != null) {
+            issue.setType(request.getType());
+        }
+
+        issue.setLastUpdated(LocalDate.now());
+
+        Issue updatedIssue = issueRepository.save(issue);
+
+        return convertToResponse(updatedIssue);
     }
 
-    public String getDescription() {
-        return description;
+    @Override
+    public List<IssueResponse> getIssuesByProjectId(Long projectId) {
+
+        return issueRepository.findByProjectId(projectId)
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
     }
 
-    public void setDescription(String description) {
-        this.description = description;
+    @Override
+    public List<IssueResponse> getIssuesByOwnerId(Long ownerId) {
+
+        return issueRepository.findByCreatedBy(ownerId)
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
     }
 
-    public Long getProjectId() {
-        return projectId;
+    @Override
+    public List<IssueResponse> getIssuesByAssigneeId(Long assigneeId) {
+
+        return issueRepository.findByAssigneeId(assigneeId)
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
     }
 
-    public void setProjectId(Long projectId) {
-        this.projectId = projectId;
+    private void validateIssue(IssueRequest request) {
+
+        if (request.getSummary() == null ||
+                request.getSummary().isBlank()) {
+            throw new InvalidIssueException("Summary is required");
+        }
+
+        if (request.getProjectId() == null) {
+            throw new InvalidIssueException("Project ID is required");
+        }
+
+        if (request.getAssigneeId() == null) {
+            throw new InvalidIssueException("Assignee ID is required");
+        }
+
+        if (request.getCreatedBy() == null) {
+            throw new InvalidIssueException("Created by user ID is required");
+        }
+
+        if (request.getPriority() == null) {
+            throw new InvalidIssueException("Priority is required");
+        }
     }
 
-    public Long getAssigneeId() {
-        return assigneeId;
-    }
+    private IssueResponse convertToResponse(Issue issue) {
 
-    public void setAssigneeId(Long assigneeId) {
-        this.assigneeId = assigneeId;
-    }
+        IssueResponse response = new IssueResponse();
 
-    public Long getCreatedBy() {
-        return createdBy;
-    }
+        response.setId(issue.getId());
+        response.setSummary(issue.getSummary());
+        response.setDescription(issue.getDescription());
+        response.setProjectId(issue.getProjectId());
+        response.setAssigneeId(issue.getAssigneeId());
+        response.setCreatedBy(issue.getCreatedBy());
+        response.setPriority(issue.getPriority());
+        response.setStatus(issue.getStatus());
+        response.setCreatedAt(issue.getCreatedAt());
+        response.setLastUpdated(issue.getLastUpdated());
+        response.setSprint(issue.getSprint());
+        response.setStoryPoint(issue.getStoryPoint());
+        response.setTags(issue.getTags());
+        response.setType(issue.getType());
 
-    public void setCreatedBy(Long createdBy) {
-        this.createdBy = createdBy;
-    }
-
-    public Priority getPriority() {
-        return priority;
-    }
-
-    public void setPriority(Priority priority) {
-        this.priority = priority;
-    }
-
-    public Status getStatus() {
-        return status;
-    }
-
-    public void setStatus(Status status) {
-        this.status = status;
-    }
-
-    public LocalDate getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(LocalDate createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public LocalDate getLastUpdated() {
-        return lastUpdated;
-    }
-
-    public void setLastUpdated(LocalDate lastUpdated) {
-        this.lastUpdated = lastUpdated;
-    }
-
-    public String getSprint() {
-        return sprint;
-    }
-
-    public void setSprint(String sprint) {
-        this.sprint = sprint;
-    }
-
-    public Integer getStoryPoint() {
-        return storyPoint;
-    }
-
-    public void setStoryPoint(Integer storyPoint) {
-        this.storyPoint = storyPoint;
-    }
-
-    public String getTags() {
-        return tags;
-    }
-
-    public void setTags(String tags) {
-        this.tags = tags;
-    }
-
-    public IssueType getType() {
-        return type;
-    }
-
-    public void setType(IssueType type) {
-        this.type = type;
-    }
-}
-
-
-
-
-
-
-
-
-package com.deloitte.exception;
-
-public class IssueNotFoundException extends RuntimeException {
-
-    public IssueNotFoundException(String message) {
-        super(message);
-    }
-}
-
-
-
-
-
-
-
-
-
-package com.deloitte.exception;
-
-public class InvalidIssueException extends RuntimeException {
-
-    public InvalidIssueException(String message) {
-        super(message);
-    }
-}
-
-
-
-
-
-
-package com.deloitte.response;
-
-import java.time.LocalDateTime;
-
-public class ErrorResponse {
-
-    private LocalDateTime timestamp;
-    private int status;
-    private String error;
-    private String message;
-
-    public ErrorResponse() {
-    }
-
-    public ErrorResponse(int status, String error, String message) {
-        this.timestamp = LocalDateTime.now();
-        this.status = status;
-        this.error = error;
-        this.message = message;
-    }
-
-    public LocalDateTime getTimestamp() {
-        return timestamp;
-    }
-
-    public void setTimestamp(LocalDateTime timestamp) {
-        this.timestamp = timestamp;
-    }
-
-    public int getStatus() {
-        return status;
-    }
-
-    public void setStatus(int status) {
-        this.status = status;
-    }
-
-    public String getError() {
-        return error;
-    }
-
-    public void setError(String error) {
-        this.error = error;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
+        return response;
     }
 }
 
@@ -241,135 +248,145 @@ public class ErrorResponse {
 
 
 
+package com.deloitte.controller;
 
+import com.deloitte.dto.IssueRequest;
+import com.deloitte.dto.IssueResponse;
+import com.deloitte.response.ApiResponse;
+import com.deloitte.service.IssueService;
 
+import jakarta.validation.Valid;
 
-package com.deloitte.response;
-
-public class ApiResponse<T> {
-
-    private boolean success;
-    private String message;
-    private T data;
-
-    public ApiResponse() {
-    }
-
-    public ApiResponse(boolean success, String message, T data) {
-        this.success = success;
-        this.message = message;
-        this.data = data;
-    }
-
-    public boolean isSuccess() {
-        return success;
-    }
-
-    public void setSuccess(boolean success) {
-        this.success = success;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    public T getData() {
-        return data;
-    }
-
-    public void setData(T data) {
-        this.data = data;
-    }
-}
-
-
-
-
-
-
-
-
-
-
-
-package com.deloitte.exception;
-
-import com.deloitte.response.ErrorResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.annotation.*;
 
-@RestControllerAdvice
-public class GlobalExceptionHandler {
+import java.util.List;
 
-    @ExceptionHandler(IssueNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleIssueNotFound(
-            IssueNotFoundException ex) {
+@RestController
+@RequestMapping("/api/issues")
+public class IssueController {
 
-        ErrorResponse error = new ErrorResponse(
-                HttpStatus.NOT_FOUND.value(),
-                "Issue Not Found",
-                ex.getMessage()
-        );
+    private final IssueService issueService;
 
-        return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
+    public IssueController(IssueService issueService) {
+        this.issueService = issueService;
     }
 
-    @ExceptionHandler(InvalidIssueException.class)
-    public ResponseEntity<ErrorResponse> handleInvalidIssue(
-            InvalidIssueException ex) {
+    // Create Issue
+    @PostMapping
+    public ResponseEntity<ApiResponse<IssueResponse>> createIssue(
+            @Valid @RequestBody IssueRequest request) {
 
-        ErrorResponse error = new ErrorResponse(
-                HttpStatus.BAD_REQUEST.value(),
-                "Invalid Issue",
-                ex.getMessage()
-        );
+        IssueResponse response = issueService.createIssue(request);
 
-        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new ApiResponse<>(
+                        true,
+                        "Issue created successfully",
+                        response
+                ));
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponse> handleValidationException(
-            MethodArgumentNotValidException ex) {
+    // Get Issue By ID
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<IssueResponse>> getIssueById(
+            @PathVariable Long id) {
 
-        String message = ex.getBindingResult()
-                .getFieldErrors()
-                .stream()
-                .map(error -> error.getField() + ": " + error.getDefaultMessage())
-                .findFirst()
-                .orElse("Validation failed");
+        IssueResponse response = issueService.getIssueById(id);
 
-        ErrorResponse error = new ErrorResponse(
-                HttpStatus.BAD_REQUEST.value(),
-                "Validation Error",
-                message
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Issue retrieved successfully",
+                        response
+                )
         );
-
-        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
     }
 
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleGlobalException(Exception ex) {
+    // Get All Issues
+    @GetMapping
+    public ResponseEntity<ApiResponse<List<IssueResponse>>> getAllIssues() {
 
-        ErrorResponse error = new ErrorResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                "Internal Server Error",
-                ex.getMessage()
+        List<IssueResponse> response = issueService.getAllIssues();
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Issues retrieved successfully",
+                        response
+                )
         );
+    }
 
-        return new ResponseEntity<>(error, HttpStatus.INTERNAL_SERVER_ERROR);
+    // Update Issue
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<IssueResponse>> updateIssue(
+            @PathVariable Long id,
+            @RequestBody IssueRequest request) {
+
+        IssueResponse response = issueService.updateIssue(id, request);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Issue updated successfully",
+                        response
+                )
+        );
+    }
+
+    // Get Issues By Project ID
+    @GetMapping("/project/{projectId}")
+    public ResponseEntity<ApiResponse<List<IssueResponse>>> getIssuesByProjectId(
+            @PathVariable Long projectId) {
+
+        List<IssueResponse> response =
+                issueService.getIssuesByProjectId(projectId);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Project issues retrieved successfully",
+                        response
+                )
+        );
+    }
+
+    // Get Issues By Owner ID
+    @GetMapping("/owner/{ownerId}")
+    public ResponseEntity<ApiResponse<List<IssueResponse>>> getIssuesByOwnerId(
+            @PathVariable Long ownerId) {
+
+        List<IssueResponse> response =
+                issueService.getIssuesByOwnerId(ownerId);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Owner issues retrieved successfully",
+                        response
+                )
+        );
+    }
+
+    // Get Issues By Assignee ID
+    @GetMapping("/assignee/{assigneeId}")
+    public ResponseEntity<ApiResponse<List<IssueResponse>>> getIssuesByAssigneeId(
+            @PathVariable Long assigneeId) {
+
+        List<IssueResponse> response =
+                issueService.getIssuesByAssigneeId(assigneeId);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Assignee issues retrieved successfully",
+                        response
+                )
+        );
     }
 }
-
-
-
-
 
 
 
