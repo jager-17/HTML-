@@ -1,105 +1,96 @@
 ```
 
-package com.deloitte.service;
+package com.deloitte.entity;
+
+import jakarta.persistence.*;
+import java.time.LocalDate;
+
+@Entity
+@Table(name = "projects")
+public class Project {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long projectId;
+
+    @Column(nullable = false)
+    private String projectName;
+
+    @Column(nullable = false)
+    private Long productOwnerId;
+
+    @Column(nullable = false)
+    private LocalDate startDate;
+
+    @Column(nullable = false)
+    private LocalDate endDate;
+
+    public Project() {
+    }
+
+    public Project(String projectName, Long productOwnerId,
+                   LocalDate startDate, LocalDate endDate) {
+        this.projectName = projectName;
+        this.productOwnerId = productOwnerId;
+        this.startDate = startDate;
+        this.endDate = endDate;
+    }
+
+    public Long getProjectId() {
+        return projectId;
+    }
+
+    public void setProjectId(Long projectId) {
+        this.projectId = projectId;
+    }
+
+    public String getProjectName() {
+        return projectName;
+    }
+
+    public void setProjectName(String projectName) {
+        this.projectName = projectName;
+    }
+
+    public Long getProductOwnerId() {
+        return productOwnerId;
+    }
+
+    public void setProductOwnerId(Long productOwnerId) {
+        this.productOwnerId = productOwnerId;
+    }
+
+    public LocalDate getStartDate() {
+        return startDate;
+    }
+
+    public void setStartDate(LocalDate startDate) {
+        this.startDate = startDate;
+    }
+
+    public LocalDate getEndDate() {
+        return endDate;
+    }
+
+    public void setEndDate(LocalDate endDate) {
+        this.endDate = endDate;
+    }
+}
+
+
+
+
+package com.deloitte.repository;
+
+import com.deloitte.entity.Project;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+public interface ProjectRepository extends JpaRepository<Project, Long> {
 
-import com.deloitte.dto.UserLoginRequest;
-import com.deloitte.dto.UserRegistrationRequest;
-import com.deloitte.dto.UserResponse;
-import com.deloitte.entity.User;
-import com.deloitte.exception.DuplicateEmailException;
-import com.deloitte.exception.UserNotFoundException;
-import com.deloitte.repository.UserRepository;
+    List<Project> findByProductOwnerId(Long productOwnerId);
 
-@Service
-@Transactional
-public class UserServiceImpl implements UserService {
-
-    private final UserRepository userRepository;
-
-    public UserServiceImpl(UserRepository userRepository) {
-        this.userRepository = userRepository;
-    }
-
-    @Override
-    public UserResponse registerUser(UserRegistrationRequest request) {
-
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new DuplicateEmailException(
-                    "Email is already registered: " + request.getEmail()
-            );
-        }
-
-        User user = new User();
-
-        user.setName(request.getName());
-        user.setEmail(request.getEmail());
-        user.setPassword(request.getPassword());
-        user.setProfileImage(request.getProfileImage());
-        user.setRole(request.getRole());
-
-        User savedUser = userRepository.save(user);
-
-        return convertToResponse(savedUser);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public UserResponse loginUser(UserLoginRequest request) {
-
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new UserNotFoundException(
-                        "User not found with email: " + request.getEmail()
-                ));
-
-        if (!user.getPassword().equals(request.getPassword())) {
-            throw new UserNotFoundException("Invalid email or password");
-        }
-
-        if (!user.getName().equals(request.getName())
-                || !user.getRole().equals(request.getRole())) {
-            throw new UserNotFoundException("Invalid login details");
-        }
-
-        return convertToResponse(user);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<UserResponse> getAllUsers() {
-
-        return userRepository.findAll()
-                .stream()
-                .map(this::convertToResponse)
-                .toList();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public UserResponse getUserById(Long userId) {
-
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException(
-                        "User not found with ID: " + userId
-                ));
-
-        return convertToResponse(user);
-    }
-
-    private UserResponse convertToResponse(User user) {
-
-        return new UserResponse(
-                user.getUserId(),
-                user.getName(),
-                user.getEmail(),
-                user.getProfileImage(),
-                user.getRole()
-        );
-    }
 }
 
 
@@ -107,119 +98,70 @@ public class UserServiceImpl implements UserService {
 
 
 
+package com.deloitte.dto;
 
-package com.deloitte.controller;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
-import java.util.List;
+import java.time.LocalDate;
 
-import jakarta.validation.Valid;
+public class ProjectRequest {
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+    @NotBlank(message = "Project name is required")
+    private String projectName;
 
-import com.deloitte.dto.UserLoginRequest;
-import com.deloitte.dto.UserRegistrationRequest;
-import com.deloitte.dto.UserResponse;
-import com.deloitte.response.ApiResponse;
-import com.deloitte.service.UserService;
+    @NotNull(message = "Product owner ID is required")
+    private Long productOwnerId;
 
-@RestController
-@RequestMapping("/api/users")
-public class UserController {
+    @NotNull(message = "Start date is required")
+    private LocalDate startDate;
 
-    private final UserService userService;
+    @NotNull(message = "End date is required")
+    private LocalDate endDate;
 
-    public UserController(UserService userService) {
-        this.userService = userService;
+    public ProjectRequest() {
     }
 
-    @PostMapping
-    public ResponseEntity<ApiResponse<UserResponse>> registerUser(
-            @Valid @RequestBody UserRegistrationRequest request) {
-
-        UserResponse user = userService.registerUser(request);
-
-        ApiResponse<UserResponse> response = new ApiResponse<>(
-                true,
-                "Your account is created successfully",
-                user
-        );
-
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(response);
+    public ProjectRequest(String projectName, Long productOwnerId,
+                          LocalDate startDate, LocalDate endDate) {
+        this.projectName = projectName;
+        this.productOwnerId = productOwnerId;
+        this.startDate = startDate;
+        this.endDate = endDate;
     }
 
-    @PostMapping("/login")
-    public ResponseEntity<ApiResponse<UserResponse>> loginUser(
-            @Valid @RequestBody UserLoginRequest request) {
-
-        UserResponse user = userService.loginUser(request);
-
-        ApiResponse<UserResponse> response = new ApiResponse<>(
-                true,
-                "Login successful",
-                user
-        );
-
-        return ResponseEntity.ok(response);
+    public String getProjectName() {
+        return projectName;
     }
 
-    @GetMapping
-    public ResponseEntity<ApiResponse<List<UserResponse>>> getAllUsers() {
-
-        List<UserResponse> users = userService.getAllUsers();
-
-        ApiResponse<List<UserResponse>> response = new ApiResponse<>(
-                true,
-                "Users retrieved successfully",
-                users
-        );
-
-        return ResponseEntity.ok(response);
+    public void setProjectName(String projectName) {
+        this.projectName = projectName;
     }
 
-    @GetMapping("/{userId}")
-    public ResponseEntity<ApiResponse<UserResponse>> getUserById(
-            @PathVariable Long userId) {
+    public Long getProductOwnerId() {
+        return productOwnerId;
+    }
 
-        UserResponse user = userService.getUserById(userId);
+    public void setProductOwnerId(Long productOwnerId) {
+        this.productOwnerId = productOwnerId;
+    }
 
-        ApiResponse<UserResponse> response = new ApiResponse<>(
-                true,
-                "User retrieved successfully",
-                user
-        );
+    public LocalDate getStartDate() {
+        return startDate;
+    }
 
-        return ResponseEntity.ok(response);
+    public void setStartDate(LocalDate startDate) {
+        this.startDate = startDate;
+    }
+
+    public LocalDate getEndDate() {
+        return endDate;
+    }
+
+    public void setEndDate(LocalDate endDate) {
+        this.endDate = endDate;
     }
 }
-
-
-
-
-
-
-
-package com.deloitte.config;
-
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.web.client.RestTemplate;
-import org.springframework.cloud.client.loadbalancer.LoadBalanced;
-
-@Configuration
-public class RestTemplateConfig {
-
-    @Bean
-    @LoadBalanced
-    public RestTemplate restTemplate() {
-        return new RestTemplate();
-    }
-}
-
-
 
 
 
