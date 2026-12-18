@@ -1,135 +1,400 @@
 ```
+package com.deloitte.enums;
 
-package com.deloitte.controller;
+public enum Priority {
+    LOW,
+    MEDIUM,
+    HIGH,
+    CRITICAL
+}
 
-import com.deloitte.dto.IssueResponse;
-import com.deloitte.dto.ProjectRequest;
-import com.deloitte.dto.ProjectResponse;
-import com.deloitte.response.ApiResponse;
-import com.deloitte.service.ProjectService;
 
-import jakarta.validation.Valid;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+package com.deloitte.enums;
+
+public enum Status {
+    OPEN,
+    IN_PROGRESS,
+    RESOLVED,
+    CLOSED
+}
+
+
+package com.deloitte.enums;
+
+public enum IssueType {
+    BUG,
+    FEATURE,
+    TASK
+}
+
+
+
+package com.deloitte.entity;
+
+import com.deloitte.enums.IssueType;
+import com.deloitte.enums.Priority;
+import com.deloitte.enums.Status;
+import jakarta.persistence.*;
+import java.time.LocalDate;
+
+@Entity
+@Table(name = "issue")
+public class Issue {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "summary", nullable = false)
+    private String summary;
+
+    @Column(name = "description")
+    private String description;
+
+    @Column(name = "project", nullable = false)
+    private Long projectId;
+
+    @Column(name = "assignee", nullable = false)
+    private Long assigneeId;
+
+    @Column(name = "created_by", nullable = false)
+    private Long createdBy;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "priority", nullable = false)
+    private Priority priority;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private Status status;
+
+    @Column(name = "created_at")
+    private LocalDate createdAt;
+
+    @Column(name = "last_updated")
+    private LocalDate lastUpdated;
+
+    @Column(name = "sprint")
+    private String sprint;
+
+    @Column(name = "story_point")
+    private Integer storyPoint;
+
+    @Column(name = "tags")
+    private String tags;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type")
+    private IssueType type;
+
+    public Issue() {
+    }
+
+    // Getters and Setters
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getSummary() {
+        return summary;
+    }
+
+    public void setSummary(String summary) {
+        this.summary = summary;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public Long getProjectId() {
+        return projectId;
+    }
+
+    public void setProjectId(Long projectId) {
+        this.projectId = projectId;
+    }
+
+    public Long getAssigneeId() {
+        return assigneeId;
+    }
+
+    public void setAssigneeId(Long assigneeId) {
+        this.assigneeId = assigneeId;
+    }
+
+    public Long getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(Long createdBy) {
+        this.createdBy = createdBy;
+    }
+
+    public Priority getPriority() {
+        return priority;
+    }
+
+    public void setPriority(Priority priority) {
+        this.priority = priority;
+    }
+
+    public Status getStatus() {
+        return status;
+    }
+
+    public void setStatus(Status status) {
+        this.status = status;
+    }
+
+    public LocalDate getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDate createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDate getLastUpdated() {
+        return lastUpdated;
+    }
+
+    public void setLastUpdated(LocalDate lastUpdated) {
+        this.lastUpdated = lastUpdated;
+    }
+
+    public String getSprint() {
+        return sprint;
+    }
+
+    public void setSprint(String sprint) {
+        this.sprint = sprint;
+    }
+
+    public Integer getStoryPoint() {
+        return storyPoint;
+    }
+
+    public void setStoryPoint(Integer storyPoint) {
+        this.storyPoint = storyPoint;
+    }
+
+    public String getTags() {
+        return tags;
+    }
+
+    public void setTags(String tags) {
+        this.tags = tags;
+    }
+
+    public IssueType getType() {
+        return type;
+    }
+
+    public void setType(IssueType type) {
+        this.type = type;
+    }
+}
+
+
+
+
+
+
+package com.deloitte.repository;
+
+import com.deloitte.entity.Issue;
+import com.deloitte.enums.Status;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 
-@RestController
-@RequestMapping("/api/projects")
-public class ProjectController {
+public interface IssueRepository extends JpaRepository<Issue, Long> {
 
-    private final ProjectService projectService;
+    List<Issue> findByProjectId(Long projectId);
 
-    public ProjectController(ProjectService projectService) {
-        this.projectService = projectService;
+    List<Issue> findByCreatedBy(Long ownerId);
+
+    List<Issue> findByAssigneeId(Long assigneeId);
+
+    List<Issue> findByStatus(Status status);
+}
+
+
+
+
+
+
+
+
+
+package com.deloitte.dto;
+
+import com.deloitte.enums.IssueType;
+import com.deloitte.enums.Priority;
+import com.deloitte.enums.Status;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
+import java.time.LocalDate;
+
+public class IssueRequest {
+
+    @NotBlank(message = "Summary is required")
+    private String summary;
+
+    private String description;
+
+    @NotNull(message = "Project ID is required")
+    private Long projectId;
+
+    @NotNull(message = "Assignee ID is required")
+    private Long assigneeId;
+
+    @NotNull(message = "Created by user ID is required")
+    private Long createdBy;
+
+    @NotNull(message = "Priority is required")
+    private Priority priority;
+
+    @NotNull(message = "Status is required")
+    private Status status;
+
+    private LocalDate createdAt;
+
+    private LocalDate lastUpdated;
+
+    private String sprint;
+
+    private Integer storyPoint;
+
+    private String tags;
+
+    private IssueType type;
+
+    public IssueRequest() {
     }
 
-    @PostMapping
-    public ResponseEntity<ApiResponse<ProjectResponse>> createProject(
-            @Valid @RequestBody ProjectRequest request) {
-
-        ProjectResponse response = projectService.createProject(request);
-
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new ApiResponse<>(
-                        true,
-                        "Project created successfully",
-                        response
-                ));
+    public String getSummary() {
+        return summary;
     }
 
-    @GetMapping
-    public ResponseEntity<ApiResponse<List<ProjectResponse>>> getAllProjects() {
-
-        List<ProjectResponse> projects = projectService.getAllProjects();
-
-        return ResponseEntity.ok(
-                new ApiResponse<>(
-                        true,
-                        "Projects retrieved successfully",
-                        projects
-                )
-        );
+    public void setSummary(String summary) {
+        this.summary = summary;
     }
 
-    @GetMapping("/{projectId}")
-    public ResponseEntity<ApiResponse<ProjectResponse>> getProjectById(
-            @PathVariable Long projectId) {
-
-        ProjectResponse project = projectService.getProjectById(projectId);
-
-        return ResponseEntity.ok(
-                new ApiResponse<>(
-                        true,
-                        "Project retrieved successfully",
-                        project
-                )
-        );
+    public String getDescription() {
+        return description;
     }
 
-    @PutMapping("/{projectId}")
-    public ResponseEntity<ApiResponse<ProjectResponse>> updateProject(
-            @PathVariable Long projectId,
-            @Valid @RequestBody ProjectRequest request) {
-
-        ProjectResponse project =
-                projectService.updateProject(projectId, request);
-
-        return ResponseEntity.ok(
-                new ApiResponse<>(
-                        true,
-                        "Project updated successfully",
-                        project
-                )
-        );
+    public void setDescription(String description) {
+        this.description = description;
     }
 
-    @DeleteMapping("/{projectId}")
-    public ResponseEntity<ApiResponse<Void>> deleteProject(
-            @PathVariable Long projectId) {
-
-        projectService.deleteProject(projectId);
-
-        return ResponseEntity.ok(
-                new ApiResponse<>(
-                        true,
-                        "Project deleted successfully",
-                        null
-                )
-        );
+    public Long getProjectId() {
+        return projectId;
     }
 
-    @GetMapping("/{projectId}/issues")
-    public ResponseEntity<ApiResponse<List<IssueResponse>>> getIssuesByProjectId(
-            @PathVariable Long projectId) {
-
-        List<IssueResponse> issues =
-                projectService.getIssuesByProjectId(projectId);
-
-        return ResponseEntity.ok(
-                new ApiResponse<>(
-                        true,
-                        "Project issues retrieved successfully",
-                        issues
-                )
-        );
+    public void setProjectId(Long projectId) {
+        this.projectId = projectId;
     }
 
-    @GetMapping("/owner/{ownerId}")
-    public ResponseEntity<ApiResponse<List<ProjectResponse>>> getProjectsByOwnerId(
-            @PathVariable Long ownerId) {
+    public Long getAssigneeId() {
+        return assigneeId;
+    }
 
-        List<ProjectResponse> projects =
-                projectService.getProjectsByOwnerId(ownerId);
+    public void setAssigneeId(Long assigneeId) {
+        this.assigneeId = assigneeId;
+    }
 
-        return ResponseEntity.ok(
-                new ApiResponse<>(
-                        true,
-                        "Owner projects retrieved successfully",
-                        projects
-                )
-        );
+    public Long getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(Long createdBy) {
+        this.createdBy = createdBy;
+    }
+
+    public Priority getPriority() {
+        return priority;
+    }
+
+    public void setPriority(Priority priority) {
+        this.priority = priority;
+    }
+
+    public Status getStatus() {
+        return status;
+    }
+
+    public void setStatus(Status status) {
+        this.status = status;
+    }
+
+    public LocalDate getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDate createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDate getLastUpdated() {
+        return lastUpdated;
+    }
+
+    public void setLastUpdated(LocalDate lastUpdated) {
+        this.lastUpdated = lastUpdated;
+    }
+
+    public String getSprint() {
+        return sprint;
+    }
+
+    public void setSprint(String sprint) {
+        this.sprint = sprint;
+    }
+
+    public Integer getStoryPoint() {
+        return storyPoint;
+    }
+
+    public void setStoryPoint(Integer storyPoint) {
+        this.storyPoint = storyPoint;
+    }
+
+    public String getTags() {
+        return tags;
+    }
+
+    public void setTags(String tags) {
+        this.tags = tags;
+    }
+
+    public IssueType getType() {
+        return type;
+    }
+
+    public void setType(IssueType type) {
+        this.type = type;
     }
 }
+
+
+
+
+
+
+
+
+
