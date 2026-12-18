@@ -1,64 +1,136 @@
 ```
 
-spring.application.name=APIGateway
-server.port=8080
+package com.deloitte.enums;
 
-# Eureka Client Configuration
-eureka.client.service-url.defaultZone=http://localhost:8761/eureka/
+public enum Role {
+    PROJECT_OWNER,
+    ASSIGNEE
+}
 
-# ==============================
-# API GATEWAY ROUTES
-# ==============================
 
-# Issue Service
-spring.cloud.gateway.server.webmvc.routes[0].id=IssueService
-spring.cloud.gateway.server.webmvc.routes[0].uri=http://localhost:8083
-spring.cloud.gateway.server.webmvc.routes[0].predicates[0]=Path=/api/issues/**
 
-# Project Service
-spring.cloud.gateway.server.webmvc.routes[1].id=ProjectService
-spring.cloud.gateway.server.webmvc.routes[1].uri=http://localhost:8082
-spring.cloud.gateway.server.webmvc.routes[1].predicates[0]=Path=/api/projects/**
 
-# User Service
-spring.cloud.gateway.server.webmvc.routes[2].id=UserService
-spring.cloud.gateway.server.webmvc.routes[2].uri=http://localhost:8081
-spring.cloud.gateway.server.webmvc.routes[2].predicates[0]=Path=/api/users/**
+package com.deloitte.entity;
 
-# ==============================
-# SWAGGER CONFIGURATION
-# ==============================
+import com.deloitte.enums.Role;
 
-springdoc.swagger-ui.enabled=true
-springdoc.swagger-ui.path=/swagger-ui.html
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
-springdoc.swagger-ui.urls[0].name=Issue Service
-springdoc.swagger-ui.urls[0].url=/v3/api-docs/issues
+@Entity
+@Table(name = "users")
+public class User {
 
-springdoc.swagger-ui.urls[1].name=Project Service
-springdoc.swagger-ui.urls[1].url=/v3/api-docs/projects
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long userId;
 
-springdoc.swagger-ui.urls[2].name=User Service
-springdoc.swagger-ui.urls[2].url=/v3/api-docs/users
+    @Column(nullable = false)
+    private String name;
 
-# ==============================
-# SWAGGER API DOCS ROUTES
-# ==============================
+    @Column(nullable = false, unique = true)
+    private String email;
 
-# Issue Service OpenAPI
-spring.cloud.gateway.server.webmvc.routes[3].id=Issue-OpenAPI
-spring.cloud.gateway.server.webmvc.routes[3].uri=http://localhost:8083
-spring.cloud.gateway.server.webmvc.routes[3].predicates[0]=Path=/v3/api-docs/issues
-spring.cloud.gateway.server.webmvc.routes[3].filters[0]=SetPath=/v3/api-docs
+    @Column(nullable = false)
+    private String password;
 
-# Project Service OpenAPI
-spring.cloud.gateway.server.webmvc.routes[4].id=Project-OpenAPI
-spring.cloud.gateway.server.webmvc.routes[4].uri=http://localhost:8082
-spring.cloud.gateway.server.webmvc.routes[4].predicates[0]=Path=/v3/api-docs/projects
-spring.cloud.gateway.server.webmvc.routes[4].filters[0]=SetPath=/v3/api-docs
+    @Column(name = "profile_image")
+    private String profileImage;
 
-# User Service OpenAPI
-spring.cloud.gateway.server.webmvc.routes[5].id=User-OpenAPI
-spring.cloud.gateway.server.webmvc.routes[5].uri=http://localhost:8081
-spring.cloud.gateway.server.webmvc.routes[5].predicates[0]=Path=/v3/api-docs/users
-spring.cloud.gateway.server.webmvc.routes[5].filters[0]=SetPath=/v3/api-docs
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Role role;
+
+    public User() {
+    }
+
+    public User(Long userId, String name, String email,
+                String password, String profileImage, Role role) {
+        this.userId = userId;
+        this.name = name;
+        this.email = email;
+        this.password = password;
+        this.profileImage = profileImage;
+        this.role = role;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
+
+    public String getProfileImage() {
+        return profileImage;
+    }
+
+    public void setProfileImage(String profileImage) {
+        this.profileImage = profileImage;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
+    }
+}
+
+
+
+
+
+package com.deloitte.repository;
+
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.deloitte.entity.User;
+
+@Repository
+public interface UserRepository extends JpaRepository<User, Long> {
+
+    Optional<User> findByEmail(String email);
+
+    boolean existsByEmail(String email);
+}
+
+
+
+
+
