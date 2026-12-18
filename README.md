@@ -1,216 +1,106 @@
 ```
+package com.deloitte.exception;
 
+public class DuplicateEmailException extends RuntimeException {
 
-package com.deloitte.dto;
-
-import com.deloitte.enums.Role;
-
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-
-public class UserRegistrationRequest {
-
-    @NotBlank(message = "Name is required")
-    private String name;
-
-    @NotBlank(message = "Email is required")
-    @Email(message = "Please provide a valid email")
-    private String email;
-
-    @NotBlank(message = "Password is required")
-    private String password;
-
-    private String profileImage;
-
-    @NotNull(message = "Role is required")
-    private Role role;
-
-    public UserRegistrationRequest() {
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    public String getProfileImage() {
-        return profileImage;
-    }
-
-    public void setProfileImage(String profileImage) {
-        this.profileImage = profileImage;
-    }
-
-    public Role getRole() {
-        return role;
-    }
-
-    public void setRole(Role role) {
-        this.role = role;
+    public DuplicateEmailException(String message) {
+        super(message);
     }
 }
 
 
 
-package com.deloitte.dto;
+package com.deloitte.exception;
 
-import com.deloitte.enums.Role;
+public class UserNotFoundException extends RuntimeException {
 
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-
-public class UserLoginRequest {
-
-    @NotBlank(message = "Name is required")
-    private String name;
-
-    @NotBlank(message = "Email is required")
-    @Email(message = "Please provide a valid email")
-    private String email;
-
-    @NotBlank(message = "Password is required")
-    private String password;
-
-    private String profileImage;
-
-    @NotNull(message = "Role is required")
-    private Role role;
-
-    public UserLoginRequest() {
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
-
-    public String getProfileImage() {
-        return profileImage;
-    }
-
-    public void setProfileImage(String profileImage) {
-        this.profileImage = profileImage;
-    }
-
-    public Role getRole() {
-        return role;
-    }
-
-    public void setRole(Role role) {
-        this.role = role;
+    public UserNotFoundException(String message) {
+        super(message);
     }
 }
 
 
 
+package com.deloitte.exception;
 
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+@RestControllerAdvice
+public class GlobalExceptionHandler {
 
-package com.deloitte.dto;
+    @ExceptionHandler(DuplicateEmailException.class)
+    public ResponseEntity<Map<String, Object>> handleDuplicateEmail(
+            DuplicateEmailException ex) {
 
-import com.deloitte.enums.Role;
-
-public class UserResponse {
-
-    private Long userId;
-    private String name;
-    private String email;
-    private String profileImage;
-    private Role role;
-
-    public UserResponse() {
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                ex.getMessage()
+        );
     }
 
-    public UserResponse(Long userId, String name, String email,
-                        String profileImage, Role role) {
-        this.userId = userId;
-        this.name = name;
-        this.email = email;
-        this.profileImage = profileImage;
-        this.role = role;
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleUserNotFound(
+            UserNotFoundException ex) {
+
+        return buildErrorResponse(
+                HttpStatus.NOT_FOUND,
+                ex.getMessage()
+        );
     }
 
-    public Long getUserId() {
-        return userId;
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, Object>> handleValidationErrors(
+            MethodArgumentNotValidException ex) {
+
+        Map<String, Object> response = new LinkedHashMap<>();
+
+        response.put("timestamp", LocalDateTime.now());
+        response.put("status", HttpStatus.BAD_REQUEST.value());
+        response.put("error", "Validation Failed");
+        response.put(
+                "message",
+                ex.getBindingResult()
+                  .getFieldErrors()
+                  .stream()
+                  .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                  .toList()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(response);
     }
 
-    public void setUserId(Long userId) {
-        this.userId = userId;
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, Object>> handleGeneralException(
+            Exception ex) {
+
+        return buildErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "An unexpected error occurred"
+        );
     }
 
-    public String getName() {
-        return name;
-    }
+    private ResponseEntity<Map<String, Object>> buildErrorResponse(
+            HttpStatus status, String message) {
 
-    public void setName(String name) {
-        this.name = name;
-    }
+        Map<String, Object> response = new LinkedHashMap<>();
 
-    public String getEmail() {
-        return email;
-    }
+        response.put("timestamp", LocalDateTime.now());
+        response.put("status", status.value());
+        response.put("error", status.getReasonPhrase());
+        response.put("message", message);
 
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getProfileImage() {
-        return profileImage;
-    }
-
-    public void setProfileImage(String profileImage) {
-        this.profileImage = profileImage;
-    }
-
-    public Role getRole() {
-        return role;
-    }
-
-    public void setRole(Role role) {
-        this.role = role;
+        return ResponseEntity
+                .status(status)
+                .body(response);
     }
 }
-
-
-
