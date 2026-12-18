@@ -1,17 +1,39 @@
+```
+spring.application.name=API-GATEWAY
+server.port=8080
 
-Dear USI DTA SEED Team,
+eureka.client.service-url.defaultZone=http://localhost:8761/eureka/
 
-Thank you for your response and for clarifying the eligibility criteria.
+spring.cloud.gateway.server.webmvc.routes[0].id=USER-SERVICE
+spring.cloud.gateway.server.webmvc.routes[0].uri=lb://USER-SERVICE
+spring.cloud.gateway.server.webmvc.routes[0].predicates[0]=Path=/api/users/**
 
-I completely understand the stated requirements. However, I would like to kindly request one final consideration of my case.
+spring.cloud.gateway.server.webmvc.routes[1].id=PROJECT-SERVICE
+spring.cloud.gateway.server.webmvc.routes[1].uri=lb://PROJECT-SERVICE
+spring.cloud.gateway.server.webmvc.routes[1].predicates[0]=Path=/api/projects/**
 
-I had completed 100% of my assigned self-paced learning and 98% of the SPARK curriculum by the deadline, with only 10 minutes of content remaining. The delay was due to my travel from Jaipur to Bengaluru for Deloitte joining formalities, along with the portal access difficulties I faced after reaching Bengaluru.
+spring.cloud.gateway.server.webmvc.routes[2].id=ISSUE-SERVICE
+spring.cloud.gateway.server.webmvc.routes[2].uri=lb://ISSUE-SERVICE
+spring.cloud.gateway.server.webmvc.routes[2].predicates[0]=Path=/api/issues/**
 
-I subsequently completed the remaining SPARK content as well. I understand the importance of deadlines and eligibility criteria, but considering that only 10 minutes were pending and the rest of the assigned learning was completed within the deadline, I sincerely request you to consider a one-time exception or relaxation in my case.
 
-I would be very grateful if my request could be escalated to the concerned team for a final review.
+spring.application.name=ISSUE-SERVICE
+server.port=8083
 
-Thank you for your time and understanding.
+spring.datasource.url=jdbc:mysql://localhost:3306/issue_db
+spring.datasource.username=root
+spring.datasource.password=${DB_PASSWORD}
 
-Best regards,
-Kaushal Jangir
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+
+eureka.client.service-url.defaultZone=http://localhost:8761/eureka/
+
+
+spring.application.name=EUREKA-SERVER
+server.port=8761
+
+eureka.client.register-with-eureka=false
+eureka.client.fetch-registry=false
+
+
