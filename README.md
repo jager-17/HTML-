@@ -1,35 +1,24 @@
 ```
 
-package com.deloitte.entity;
+package com.deloitte.dto;
 
-import jakarta.persistence.*;
 import java.time.LocalDate;
 
-@Entity
-@Table(name = "projects")
-public class Project {
+public class ProjectResponse {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long projectId;
-
-    @Column(nullable = false)
     private String projectName;
-
-    @Column(nullable = false)
     private Long productOwnerId;
-
-    @Column(nullable = false)
     private LocalDate startDate;
-
-    @Column(nullable = false)
     private LocalDate endDate;
 
-    public Project() {
+    public ProjectResponse() {
     }
 
-    public Project(String projectName, Long productOwnerId,
-                   LocalDate startDate, LocalDate endDate) {
+    public ProjectResponse(Long projectId, String projectName,
+                           Long productOwnerId, LocalDate startDate,
+                           LocalDate endDate) {
+        this.projectId = projectId;
         this.projectName = projectName;
         this.productOwnerId = productOwnerId;
         this.startDate = startDate;
@@ -78,91 +67,153 @@ public class Project {
 }
 
 
-
-
-package com.deloitte.repository;
-
-import com.deloitte.entity.Project;
-import org.springframework.data.jpa.repository.JpaRepository;
-
-import java.util.List;
-
-public interface ProjectRepository extends JpaRepository<Project, Long> {
-
-    List<Project> findByProductOwnerId(Long productOwnerId);
-
-}
-
-
-
-
-
-
 package com.deloitte.dto;
-
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDate;
 
-public class ProjectRequest {
+public class IssueResponse {
 
-    @NotBlank(message = "Project name is required")
-    private String projectName;
+    private Long issueId;
+    private String summary;
+    private String description;
+    private Long projectId;
+    private Long assigneeId;
+    private Long createdBy;
+    private String priority;
+    private String status;
+    private LocalDate createdAt;
+    private LocalDate lastUpdated;
+    private String sprint;
+    private Integer storyPoint;
+    private String tags;
+    private String type;
 
-    @NotNull(message = "Product owner ID is required")
-    private Long productOwnerId;
-
-    @NotNull(message = "Start date is required")
-    private LocalDate startDate;
-
-    @NotNull(message = "End date is required")
-    private LocalDate endDate;
-
-    public ProjectRequest() {
+    public IssueResponse() {
     }
 
-    public ProjectRequest(String projectName, Long productOwnerId,
-                          LocalDate startDate, LocalDate endDate) {
-        this.projectName = projectName;
-        this.productOwnerId = productOwnerId;
-        this.startDate = startDate;
-        this.endDate = endDate;
+    public Long getIssueId() {
+        return issueId;
     }
 
-    public String getProjectName() {
-        return projectName;
+    public void setIssueId(Long issueId) {
+        this.issueId = issueId;
     }
 
-    public void setProjectName(String projectName) {
-        this.projectName = projectName;
+    public String getSummary() {
+        return summary;
     }
 
-    public Long getProductOwnerId() {
-        return productOwnerId;
+    public void setSummary(String summary) {
+        this.summary = summary;
     }
 
-    public void setProductOwnerId(Long productOwnerId) {
-        this.productOwnerId = productOwnerId;
+    public String getDescription() {
+        return description;
     }
 
-    public LocalDate getStartDate() {
-        return startDate;
+    public void setDescription(String description) {
+        this.description = description;
     }
 
-    public void setStartDate(LocalDate startDate) {
-        this.startDate = startDate;
+    public Long getProjectId() {
+        return projectId;
     }
 
-    public LocalDate getEndDate() {
-        return endDate;
+    public void setProjectId(Long projectId) {
+        this.projectId = projectId;
     }
 
-    public void setEndDate(LocalDate endDate) {
-        this.endDate = endDate;
+    public Long getAssigneeId() {
+        return assigneeId;
+    }
+
+    public void setAssigneeId(Long assigneeId) {
+        this.assigneeId = assigneeId;
+    }
+
+    public Long getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(Long createdBy) {
+        this.createdBy = createdBy;
+    }
+
+    public String getPriority() {
+        return priority;
+    }
+
+    public void setPriority(String priority) {
+        this.priority = priority;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public LocalDate getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDate createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public LocalDate getLastUpdated() {
+        return lastUpdated;
+    }
+
+    public void setLastUpdated(LocalDate lastUpdated) {
+        this.lastUpdated = lastUpdated;
+    }
+
+    public String getSprint() {
+        return sprint;
+    }
+
+    public void setSprint(String sprint) {
+        this.sprint = sprint;
+    }
+
+    public Integer getStoryPoint() {
+        return storyPoint;
+    }
+
+    public void setStoryPoint(Integer storyPoint) {
+        this.storyPoint = storyPoint;
+    }
+
+    public String getTags() {
+        return tags;
+    }
+
+    public void setTags(String tags) {
+        this.tags = tags;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public void setType(String type) {
+        this.type = type;
     }
 }
 
 
 
 
+
+
+package com.deloitte.exception;
+
+public class ProjectNotFoundException extends RuntimeException {
+
+    public ProjectNotFoundException(String message) {
+        super(message);
+    }
+}
