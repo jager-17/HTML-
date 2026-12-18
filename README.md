@@ -1,97 +1,34 @@
 ```
-package com.deloitte.enums;
-
-public enum Priority {
-    LOW,
-    MEDIUM,
-    HIGH,
-    CRITICAL
-}
 
 
 
-package com.deloitte.enums;
-
-public enum Status {
-    OPEN,
-    IN_PROGRESS,
-    RESOLVED,
-    CLOSED
-}
-
-
-package com.deloitte.enums;
-
-public enum IssueType {
-    BUG,
-    FEATURE,
-    TASK
-}
-
-
-
-package com.deloitte.entity;
+package com.deloitte.dto;
 
 import com.deloitte.enums.IssueType;
 import com.deloitte.enums.Priority;
 import com.deloitte.enums.Status;
-import jakarta.persistence.*;
+
 import java.time.LocalDate;
 
-@Entity
-@Table(name = "issue")
-public class Issue {
+public class IssueResponse {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
-    @Column(name = "summary", nullable = false)
     private String summary;
-
-    @Column(name = "description")
     private String description;
-
-    @Column(name = "project", nullable = false)
     private Long projectId;
-
-    @Column(name = "assignee", nullable = false)
     private Long assigneeId;
-
-    @Column(name = "created_by", nullable = false)
     private Long createdBy;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "priority", nullable = false)
     private Priority priority;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false)
     private Status status;
-
-    @Column(name = "created_at")
     private LocalDate createdAt;
-
-    @Column(name = "last_updated")
     private LocalDate lastUpdated;
-
-    @Column(name = "sprint")
     private String sprint;
-
-    @Column(name = "story_point")
     private Integer storyPoint;
-
-    @Column(name = "tags")
     private String tags;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "type")
     private IssueType type;
 
-    public Issue() {
+    public IssueResponse() {
     }
-
-    // Getters and Setters
 
     public Long getId() {
         return id;
@@ -211,23 +148,15 @@ public class Issue {
 
 
 
-package com.deloitte.repository;
 
-import com.deloitte.entity.Issue;
-import com.deloitte.enums.Status;
-import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.List;
+package com.deloitte.exception;
 
-public interface IssueRepository extends JpaRepository<Issue, Long> {
+public class IssueNotFoundException extends RuntimeException {
 
-    List<Issue> findByProjectId(Long projectId);
-
-    List<Issue> findByCreatedBy(Long ownerId);
-
-    List<Issue> findByAssigneeId(Long assigneeId);
-
-    List<Issue> findByStatus(Status status);
+    public IssueNotFoundException(String message) {
+        super(message);
+    }
 }
 
 
@@ -238,155 +167,203 @@ public interface IssueRepository extends JpaRepository<Issue, Long> {
 
 
 
-package com.deloitte.dto;
+package com.deloitte.exception;
 
-import com.deloitte.enums.IssueType;
-import com.deloitte.enums.Priority;
-import com.deloitte.enums.Status;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
+public class InvalidIssueException extends RuntimeException {
 
-import java.time.LocalDate;
+    public InvalidIssueException(String message) {
+        super(message);
+    }
+}
 
-public class IssueRequest {
 
-    @NotBlank(message = "Summary is required")
-    private String summary;
 
-    private String description;
 
-    @NotNull(message = "Project ID is required")
-    private Long projectId;
 
-    @NotNull(message = "Assignee ID is required")
-    private Long assigneeId;
 
-    @NotNull(message = "Created by user ID is required")
-    private Long createdBy;
+package com.deloitte.response;
 
-    @NotNull(message = "Priority is required")
-    private Priority priority;
+import java.time.LocalDateTime;
 
-    @NotNull(message = "Status is required")
-    private Status status;
+public class ErrorResponse {
 
-    private LocalDate createdAt;
+    private LocalDateTime timestamp;
+    private int status;
+    private String error;
+    private String message;
 
-    private LocalDate lastUpdated;
-
-    private String sprint;
-
-    private Integer storyPoint;
-
-    private String tags;
-
-    private IssueType type;
-
-    public IssueRequest() {
+    public ErrorResponse() {
     }
 
-    public String getSummary() {
-        return summary;
+    public ErrorResponse(int status, String error, String message) {
+        this.timestamp = LocalDateTime.now();
+        this.status = status;
+        this.error = error;
+        this.message = message;
     }
 
-    public void setSummary(String summary) {
-        this.summary = summary;
+    public LocalDateTime getTimestamp() {
+        return timestamp;
     }
 
-    public String getDescription() {
-        return description;
+    public void setTimestamp(LocalDateTime timestamp) {
+        this.timestamp = timestamp;
     }
 
-    public void setDescription(String description) {
-        this.description = description;
-    }
-
-    public Long getProjectId() {
-        return projectId;
-    }
-
-    public void setProjectId(Long projectId) {
-        this.projectId = projectId;
-    }
-
-    public Long getAssigneeId() {
-        return assigneeId;
-    }
-
-    public void setAssigneeId(Long assigneeId) {
-        this.assigneeId = assigneeId;
-    }
-
-    public Long getCreatedBy() {
-        return createdBy;
-    }
-
-    public void setCreatedBy(Long createdBy) {
-        this.createdBy = createdBy;
-    }
-
-    public Priority getPriority() {
-        return priority;
-    }
-
-    public void setPriority(Priority priority) {
-        this.priority = priority;
-    }
-
-    public Status getStatus() {
+    public int getStatus() {
         return status;
     }
 
-    public void setStatus(Status status) {
+    public void setStatus(int status) {
         this.status = status;
     }
 
-    public LocalDate getCreatedAt() {
-        return createdAt;
+    public String getError() {
+        return error;
     }
 
-    public void setCreatedAt(LocalDate createdAt) {
-        this.createdAt = createdAt;
+    public void setError(String error) {
+        this.error = error;
     }
 
-    public LocalDate getLastUpdated() {
-        return lastUpdated;
+    public String getMessage() {
+        return message;
     }
 
-    public void setLastUpdated(LocalDate lastUpdated) {
-        this.lastUpdated = lastUpdated;
+    public void setMessage(String message) {
+        this.message = message;
+    }
+}
+
+
+
+
+
+
+
+
+
+
+package com.deloitte.response;
+
+public class ApiResponse<T> {
+
+    private boolean success;
+    private String message;
+    private T data;
+
+    public ApiResponse() {
     }
 
-    public String getSprint() {
-        return sprint;
+    public ApiResponse(boolean success, String message, T data) {
+        this.success = success;
+        this.message = message;
+        this.data = data;
     }
 
-    public void setSprint(String sprint) {
-        this.sprint = sprint;
+    public boolean isSuccess() {
+        return success;
     }
 
-    public Integer getStoryPoint() {
-        return storyPoint;
+    public void setSuccess(boolean success) {
+        this.success = success;
     }
 
-    public void setStoryPoint(Integer storyPoint) {
-        this.storyPoint = storyPoint;
+    public String getMessage() {
+        return message;
     }
 
-    public String getTags() {
-        return tags;
+    public void setMessage(String message) {
+        this.message = message;
     }
 
-    public void setTags(String tags) {
-        this.tags = tags;
+    public T getData() {
+        return data;
     }
 
-    public IssueType getType() {
-        return type;
+    public void setData(T data) {
+        this.data = data;
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+package com.deloitte.exception;
+
+import com.deloitte.response.ErrorResponse;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(IssueNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleIssueNotFound(
+            IssueNotFoundException ex) {
+
+        ErrorResponse error = new ErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                "Issue Not Found",
+                ex.getMessage()
+        );
+
+        return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
     }
 
-    public void setType(IssueType type) {
-        this.type = type;
+    @ExceptionHandler(InvalidIssueException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidIssue(
+            InvalidIssueException ex) {
+
+        ErrorResponse error = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "Invalid Issue",
+                ex.getMessage()
+        );
+
+        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleValidationException(
+            MethodArgumentNotValidException ex) {
+
+        String message = ex.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .findFirst()
+                .orElse("Validation failed");
+
+        ErrorResponse error = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "Validation Error",
+                message
+        );
+
+        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleGlobalException(Exception ex) {
+
+        ErrorResponse error = new ErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                "Internal Server Error",
+                ex.getMessage()
+        );
+
+        return new ResponseEntity<>(error, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 }
 
