@@ -1,71 +1,103 @@
 ```
 
-package com.deloitte.enums;
 
-public enum Role {
-    PROJECT_OWNER,
-    ASSIGNEE
+package com.deloitte.dto;
+
+import com.deloitte.enums.Role;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
+public class UserRegistrationRequest {
+
+    @NotBlank(message = "Name is required")
+    private String name;
+
+    @NotBlank(message = "Email is required")
+    @Email(message = "Please provide a valid email")
+    private String email;
+
+    @NotBlank(message = "Password is required")
+    private String password;
+
+    private String profileImage;
+
+    @NotNull(message = "Role is required")
+    private Role role;
+
+    public UserRegistrationRequest() {
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
+
+    public String getProfileImage() {
+        return profileImage;
+    }
+
+    public void setProfileImage(String profileImage) {
+        this.profileImage = profileImage;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
+    }
 }
 
 
 
-
-package com.deloitte.entity;
+package com.deloitte.dto;
 
 import com.deloitte.enums.Role;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
-@Entity
-@Table(name = "users")
-public class User {
+public class UserLoginRequest {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long userId;
-
-    @Column(nullable = false)
+    @NotBlank(message = "Name is required")
     private String name;
 
-    @Column(nullable = false, unique = true)
+    @NotBlank(message = "Email is required")
+    @Email(message = "Please provide a valid email")
     private String email;
 
-    @Column(nullable = false)
+    @NotBlank(message = "Password is required")
     private String password;
 
-    @Column(name = "profile_image")
     private String profileImage;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @NotNull(message = "Role is required")
     private Role role;
 
-    public User() {
-    }
-
-    public User(Long userId, String name, String email,
-                String password, String profileImage, Role role) {
-        this.userId = userId;
-        this.name = name;
-        this.email = email;
-        this.password = password;
-        this.profileImage = profileImage;
-        this.role = role;
-    }
-
-    public Long getUserId() {
-        return userId;
-    }
-
-    public void setUserId(Long userId) {
-        this.userId = userId;
+    public UserLoginRequest() {
     }
 
     public String getName() {
@@ -113,24 +145,72 @@ public class User {
 
 
 
-package com.deloitte.repository;
 
-import java.util.Optional;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
+package com.deloitte.dto;
 
-import com.deloitte.entity.User;
+import com.deloitte.enums.Role;
 
-@Repository
-public interface UserRepository extends JpaRepository<User, Long> {
+public class UserResponse {
 
-    Optional<User> findByEmail(String email);
+    private Long userId;
+    private String name;
+    private String email;
+    private String profileImage;
+    private Role role;
 
-    boolean existsByEmail(String email);
+    public UserResponse() {
+    }
+
+    public UserResponse(Long userId, String name, String email,
+                        String profileImage, Role role) {
+        this.userId = userId;
+        this.name = name;
+        this.email = email;
+        this.profileImage = profileImage;
+        this.role = role;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getProfileImage() {
+        return profileImage;
+    }
+
+    public void setProfileImage(String profileImage) {
+        this.profileImage = profileImage;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
+    }
 }
-
-
 
 
 
