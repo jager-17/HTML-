@@ -1,48 +1,22 @@
 ```
 
+package com.deloitte.client;
 
-package com.deloitte.response;
+import com.deloitte.dto.IssueResponse;
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
-public class ApiResponse<T> {
+import java.util.List;
 
-    private boolean success;
-    private String message;
-    private T data;
+@FeignClient(name = "IssueService")
+public interface IssueServiceClient {
 
-    public ApiResponse() {
-    }
-
-    public ApiResponse(boolean success, String message, T data) {
-        this.success = success;
-        this.message = message;
-        this.data = data;
-    }
-
-    public boolean isSuccess() {
-        return success;
-    }
-
-    public void setSuccess(boolean success) {
-        this.success = success;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    public T getData() {
-        return data;
-    }
-
-    public void setData(T data) {
-        this.data = data;
-    }
+    @GetMapping("/api/issues/project/{projectId}")
+    List<IssueResponse> getIssuesByProjectId(
+            @PathVariable("projectId") Long projectId
+    );
 }
-
 
 
 
@@ -50,46 +24,287 @@ public class ApiResponse<T> {
 
 package com.deloitte.service;
 
+import com.deloitte.client.IssueServiceClient;
 import com.deloitte.dto.IssueResponse;
 import com.deloitte.dto.ProjectRequest;
 import com.deloitte.dto.ProjectResponse;
+import com.deloitte.entity.Project;
+import com.deloitte.exception.InvalidProjectException;
+import com.deloitte.exception.ProjectNotFoundException;
+import com.deloitte.repository.ProjectRepository;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-public interface ProjectService {
+@Service
+@Transactional
+public class ProjectServiceImpl implements ProjectService {
 
-    ProjectResponse createProject(ProjectRequest request);
+    private final ProjectRepository projectRepository;
+    private final IssueServiceClient issueServiceClient;
 
-    List<ProjectResponse> getAllProjects();
+    public ProjectServiceImpl(
+            ProjectRepository projectRepository,
+            IssueServiceClient issueServiceClient) {
 
-    ProjectResponse getProjectById(Long projectId);
+        this.projectRepository = projectRepository;
+        this.issueServiceClient = issueServiceClient;
+    }
 
-    ProjectResponse updateProject(Long projectId, ProjectRequest request);
+    @Override
+    public ProjectResponse createProject(ProjectRequest request) {
 
-    void deleteProject(Long projectId);
+        validateProjectDates(request);
 
-    List<IssueResponse> getIssuesByProjectId(Long projectId);
+        Project project = new Project(
+                request.getProjectName(),
+                request.getProductOwnerId(),
+                request.getStartDate(),
+                request.getEndDate()
+        );
 
-    List<ProjectResponse> getProjectsByOwnerId(Long ownerId);
+        Project savedProject = projectRepository.save(project);
+
+        return convertToResponse(savedProject);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProjectResponse> getAllProjects() {
+
+        return projectRepository.findAll()
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProjectResponse getProjectById(Long projectId) {
+
+        Project project = findProjectById(projectId);
+
+        return convertToResponse(project);
+    }
+
+    @Override
+    public ProjectResponse updateProject(
+            Long projectId,
+            ProjectRequest request) {
+
+        Project project = findProjectById(projectId);
+
+        validateProjectDates(request);
+
+        project.setProjectName(request.getProjectName());
+        project.setProductOwnerId(request.getProductOwnerId());
+        project.setStartDate(request.getStartDate());
+        project.setEndDate(request.getEndDate());
+
+        Project updatedProject = projectRepository.save(project);
+
+        return convertToResponse(updatedProject);
+    }
+
+    @Override
+    public void deleteProject(Long projectId) {
+
+        Project project = findProjectById(projectId);
+
+        projectRepository.delete(project);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<IssueResponse> getIssuesByProjectId(Long projectId) {
+
+        findProjectById(projectId);
+
+        return issueServiceClient.getIssuesByProjectId(projectId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProjectResponse> getProjectsByOwnerId(Long ownerId) {
+
+        return projectRepository.findByProductOwnerId(ownerId)
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+
+    private Project findProjectById(Long projectId) {
+
+        return projectRepository.findById(projectId)
+                .orElseThrow(() ->
+                        new ProjectNotFoundException(
+                                "Project not found with ID: " + projectId
+                        )
+                );
+    }
+
+    private void validateProjectDates(ProjectRequest request) {
+
+        if (request.getStartDate() != null
+                && request.getEndDate() != null
+                && request.getEndDate().isBefore(request.getStartDate())) {
+
+            throw new InvalidProjectException(
+                    "End date cannot be before start date"
+            );
+        }
+    }
+
+    private ProjectResponse convertToResponse(Project project) {
+
+        return new ProjectResponse(
+                project.getProjectId(),
+                project.getProjectName(),
+                project.getProductOwnerId(),
+                project.getStartDate(),
+                project.getEndDate()
+        );
+    }
 }
 
 
 
 
 
+package com.deloitte.controller;
 
-package com.deloitte.config;
+import com.deloitte.dto.IssueResponse;
+import com.deloitte.dto.ProjectRequest;
+import com.deloitte.dto.ProjectResponse;
+import com.deloitte.response.ApiResponse;
+import com.deloitte.service.ProjectService;
 
-import org.springframework.context.annotation.Configuration;
-import org.springframework.cloud.openfeign.EnableFeignClients;
+import jakarta.validation.Valid;
 
-@Configuration
-@EnableFeignClients(basePackages = "com.deloitte.client")
-public class OpenFeignConfig {
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/projects")
+public class ProjectController {
+
+    private final ProjectService projectService;
+
+    public ProjectController(ProjectService projectService) {
+        this.projectService = projectService;
+    }
+
+    @PostMapping
+    public ResponseEntity<ApiResponse<ProjectResponse>> createProject(
+            @Valid @RequestBody ProjectRequest request) {
+
+        ProjectResponse response = projectService.createProject(request);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new ApiResponse<>(
+                        true,
+                        "Project created successfully",
+                        response
+                ));
+    }
+
+    @GetMapping
+    public ResponseEntity<ApiResponse<List<ProjectResponse>>> getAllProjects() {
+
+        List<ProjectResponse> projects = projectService.getAllProjects();
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Projects retrieved successfully",
+                        projects
+                )
+        );
+    }
+
+    @GetMapping("/{projectId}")
+    public ResponseEntity<ApiResponse<ProjectResponse>> getProjectById(
+            @PathVariable Long projectId) {
+
+        ProjectResponse project = projectService.getProjectById(projectId);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Project retrieved successfully",
+                        project
+                )
+        );
+    }
+
+    @PutMapping("/{projectId}")
+    public ResponseEntity<ApiResponse<ProjectResponse>> updateProject(
+            @PathVariable Long projectId,
+            @Valid @RequestBody ProjectRequest request) {
+
+        ProjectResponse project =
+                projectService.updateProject(projectId, request);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Project updated successfully",
+                        project
+                )
+        );
+    }
+
+    @DeleteMapping("/{projectId}")
+    public ResponseEntity<ApiResponse<Void>> deleteProject(
+            @PathVariable Long projectId) {
+
+        projectService.deleteProject(projectId);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Project deleted successfully",
+                        null
+                )
+        );
+    }
+
+    @GetMapping("/{projectId}/issues")
+    public ResponseEntity<ApiResponse<List<IssueResponse>>> getIssuesByProjectId(
+            @PathVariable Long projectId) {
+
+        List<IssueResponse> issues =
+                projectService.getIssuesByProjectId(projectId);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Project issues retrieved successfully",
+                        issues
+                )
+        );
+    }
+
+    @GetMapping("/owner/{ownerId}")
+    public ResponseEntity<ApiResponse<List<ProjectResponse>>> getProjectsByOwnerId(
+            @PathVariable Long ownerId) {
+
+        List<ProjectResponse> projects =
+                projectService.getProjectsByOwnerId(ownerId);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Owner projects retrieved successfully",
+                        projects
+                )
+        );
+    }
 }
-
-
-
-
 
 
