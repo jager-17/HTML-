@@ -1,127 +1,226 @@
 ```
 
-package com.deloitte.response;
-
-public class ApiResponse<T> {
-
-    private boolean success;
-    private String message;
-    private T data;
-
-    public ApiResponse() {
-    }
-
-    public ApiResponse(boolean success, String message, T data) {
-        this.success = success;
-        this.message = message;
-        this.data = data;
-    }
-
-    public boolean isSuccess() {
-        return success;
-    }
-
-    public void setSuccess(boolean success) {
-        this.success = success;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    public T getData() {
-        return data;
-    }
-
-    public void setData(T data) {
-        this.data = data;
-    }
-}
-
-
-
-
-
-package com.deloitte.response;
-
-import java.time.LocalDateTime;
-
-public class ErrorResponse {
-
-    private LocalDateTime timestamp;
-    private int status;
-    private String error;
-    private String message;
-
-    public ErrorResponse() {
-    }
-
-    public ErrorResponse(LocalDateTime timestamp, int status,
-                         String error, String message) {
-        this.timestamp = timestamp;
-        this.status = status;
-        this.error = error;
-        this.message = message;
-    }
-
-    public LocalDateTime getTimestamp() {
-        return timestamp;
-    }
-
-    public void setTimestamp(LocalDateTime timestamp) {
-        this.timestamp = timestamp;
-    }
-
-    public int getStatus() {
-        return status;
-    }
-
-    public void setStatus(int status) {
-        this.status = status;
-    }
-
-    public String getError() {
-        return error;
-    }
-
-    public void setError(String error) {
-        this.error = error;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-}
-
-
-
-
-
-
-
 package com.deloitte.service;
 
 import java.util.List;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.deloitte.dto.UserLoginRequest;
 import com.deloitte.dto.UserRegistrationRequest;
 import com.deloitte.dto.UserResponse;
+import com.deloitte.entity.User;
+import com.deloitte.exception.DuplicateEmailException;
+import com.deloitte.exception.UserNotFoundException;
+import com.deloitte.repository.UserRepository;
 
-public interface UserService {
+@Service
+@Transactional
+public class UserServiceImpl implements UserService {
 
-    UserResponse registerUser(UserRegistrationRequest request);
+    private final UserRepository userRepository;
 
-    UserResponse loginUser(UserLoginRequest request);
+    public UserServiceImpl(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
-    List<UserResponse> getAllUsers();
+    @Override
+    public UserResponse registerUser(UserRegistrationRequest request) {
 
-    UserResponse getUserById(Long userId);
+        if (userRepository.existsByEmail(request.getEmail())) {
+            throw new DuplicateEmailException(
+                    "Email is already registered: " + request.getEmail()
+            );
+        }
+
+        User user = new User();
+
+        user.setName(request.getName());
+        user.setEmail(request.getEmail());
+        user.setPassword(request.getPassword());
+        user.setProfileImage(request.getProfileImage());
+        user.setRole(request.getRole());
+
+        User savedUser = userRepository.save(user);
+
+        return convertToResponse(savedUser);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserResponse loginUser(UserLoginRequest request) {
+
+        User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new UserNotFoundException(
+                        "User not found with email: " + request.getEmail()
+                ));
+
+        if (!user.getPassword().equals(request.getPassword())) {
+            throw new UserNotFoundException("Invalid email or password");
+        }
+
+        if (!user.getName().equals(request.getName())
+                || !user.getRole().equals(request.getRole())) {
+            throw new UserNotFoundException("Invalid login details");
+        }
+
+        return convertToResponse(user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserResponse> getAllUsers() {
+
+        return userRepository.findAll()
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserResponse getUserById(Long userId) {
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new UserNotFoundException(
+                        "User not found with ID: " + userId
+                ));
+
+        return convertToResponse(user);
+    }
+
+    private UserResponse convertToResponse(User user) {
+
+        return new UserResponse(
+                user.getUserId(),
+                user.getName(),
+                user.getEmail(),
+                user.getProfileImage(),
+                user.getRole()
+        );
+    }
 }
+
+
+
+
+
+
+
+package com.deloitte.controller;
+
+import java.util.List;
+
+import jakarta.validation.Valid;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import com.deloitte.dto.UserLoginRequest;
+import com.deloitte.dto.UserRegistrationRequest;
+import com.deloitte.dto.UserResponse;
+import com.deloitte.response.ApiResponse;
+import com.deloitte.service.UserService;
+
+@RestController
+@RequestMapping("/api/users")
+public class UserController {
+
+    private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+
+    @PostMapping
+    public ResponseEntity<ApiResponse<UserResponse>> registerUser(
+            @Valid @RequestBody UserRegistrationRequest request) {
+
+        UserResponse user = userService.registerUser(request);
+
+        ApiResponse<UserResponse> response = new ApiResponse<>(
+                true,
+                "Your account is created successfully",
+                user
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(response);
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<ApiResponse<UserResponse>> loginUser(
+            @Valid @RequestBody UserLoginRequest request) {
+
+        UserResponse user = userService.loginUser(request);
+
+        ApiResponse<UserResponse> response = new ApiResponse<>(
+                true,
+                "Login successful",
+                user
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping
+    public ResponseEntity<ApiResponse<List<UserResponse>>> getAllUsers() {
+
+        List<UserResponse> users = userService.getAllUsers();
+
+        ApiResponse<List<UserResponse>> response = new ApiResponse<>(
+                true,
+                "Users retrieved successfully",
+                users
+        );
+
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{userId}")
+    public ResponseEntity<ApiResponse<UserResponse>> getUserById(
+            @PathVariable Long userId) {
+
+        UserResponse user = userService.getUserById(userId);
+
+        ApiResponse<UserResponse> response = new ApiResponse<>(
+                true,
+                "User retrieved successfully",
+                user
+        );
+
+        return ResponseEntity.ok(response);
+    }
+}
+
+
+
+
+
+
+
+package com.deloitte.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.cloud.client.loadbalancer.LoadBalanced;
+
+@Configuration
+public class RestTemplateConfig {
+
+    @Bean
+    @LoadBalanced
+    public RestTemplate restTemplate() {
+        return new RestTemplate();
+    }
+}
+
+
+
+
+
+
