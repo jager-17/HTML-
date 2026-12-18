@@ -1,106 +1,127 @@
 ```
-package com.deloitte.exception;
 
-public class DuplicateEmailException extends RuntimeException {
+package com.deloitte.response;
 
-    public DuplicateEmailException(String message) {
-        super(message);
+public class ApiResponse<T> {
+
+    private boolean success;
+    private String message;
+    private T data;
+
+    public ApiResponse() {
+    }
+
+    public ApiResponse(boolean success, String message, T data) {
+        this.success = success;
+        this.message = message;
+        this.data = data;
+    }
+
+    public boolean isSuccess() {
+        return success;
+    }
+
+    public void setSuccess(boolean success) {
+        this.success = success;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
+    public T getData() {
+        return data;
+    }
+
+    public void setData(T data) {
+        this.data = data;
     }
 }
 
 
 
-package com.deloitte.exception;
-
-public class UserNotFoundException extends RuntimeException {
-
-    public UserNotFoundException(String message) {
-        super(message);
-    }
-}
 
 
-
-package com.deloitte.exception;
+package com.deloitte.response;
 
 import java.time.LocalDateTime;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.RestControllerAdvice;
+public class ErrorResponse {
 
-@RestControllerAdvice
-public class GlobalExceptionHandler {
+    private LocalDateTime timestamp;
+    private int status;
+    private String error;
+    private String message;
 
-    @ExceptionHandler(DuplicateEmailException.class)
-    public ResponseEntity<Map<String, Object>> handleDuplicateEmail(
-            DuplicateEmailException ex) {
-
-        return buildErrorResponse(
-                HttpStatus.CONFLICT,
-                ex.getMessage()
-        );
+    public ErrorResponse() {
     }
 
-    @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleUserNotFound(
-            UserNotFoundException ex) {
-
-        return buildErrorResponse(
-                HttpStatus.NOT_FOUND,
-                ex.getMessage()
-        );
+    public ErrorResponse(LocalDateTime timestamp, int status,
+                         String error, String message) {
+        this.timestamp = timestamp;
+        this.status = status;
+        this.error = error;
+        this.message = message;
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, Object>> handleValidationErrors(
-            MethodArgumentNotValidException ex) {
-
-        Map<String, Object> response = new LinkedHashMap<>();
-
-        response.put("timestamp", LocalDateTime.now());
-        response.put("status", HttpStatus.BAD_REQUEST.value());
-        response.put("error", "Validation Failed");
-        response.put(
-                "message",
-                ex.getBindingResult()
-                  .getFieldErrors()
-                  .stream()
-                  .map(error -> error.getField() + ": " + error.getDefaultMessage())
-                  .toList()
-        );
-
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(response);
+    public LocalDateTime getTimestamp() {
+        return timestamp;
     }
 
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> handleGeneralException(
-            Exception ex) {
-
-        return buildErrorResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                "An unexpected error occurred"
-        );
+    public void setTimestamp(LocalDateTime timestamp) {
+        this.timestamp = timestamp;
     }
 
-    private ResponseEntity<Map<String, Object>> buildErrorResponse(
-            HttpStatus status, String message) {
-
-        Map<String, Object> response = new LinkedHashMap<>();
-
-        response.put("timestamp", LocalDateTime.now());
-        response.put("status", status.value());
-        response.put("error", status.getReasonPhrase());
-        response.put("message", message);
-
-        return ResponseEntity
-                .status(status)
-                .body(response);
+    public int getStatus() {
+        return status;
     }
+
+    public void setStatus(int status) {
+        this.status = status;
+    }
+
+    public String getError() {
+        return error;
+    }
+
+    public void setError(String error) {
+        this.error = error;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+}
+
+
+
+
+
+
+
+package com.deloitte.service;
+
+import java.util.List;
+
+import com.deloitte.dto.UserLoginRequest;
+import com.deloitte.dto.UserRegistrationRequest;
+import com.deloitte.dto.UserResponse;
+
+public interface UserService {
+
+    UserResponse registerUser(UserRegistrationRequest request);
+
+    UserResponse loginUser(UserLoginRequest request);
+
+    List<UserResponse> getAllUsers();
+
+    UserResponse getUserById(Long userId);
 }
