@@ -1,109 +1,68 @@
 ```
-
-
 package com.deloitte.service;
 
-import java.util.List;
-import java.util.Map;
+import com.deloitte.client.IssueServiceClient;
+import com.deloitte.dto.IssueResponse;
+import com.deloitte.dto.ProjectRequest;
+import com.deloitte.dto.ProjectResponse;
+import com.deloitte.entity.Project;
+import com.deloitte.exception.InvalidProjectException;
+import com.deloitte.exception.ProjectNotFoundException;
+import com.deloitte.repository.ProjectRepository;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.deloitte.client.IssueServiceClient;
-import com.deloitte.dto.UserLoginRequest;
-import com.deloitte.dto.UserRegistrationRequest;
-import com.deloitte.dto.UserResponse;
-import com.deloitte.entity.User;
-import com.deloitte.exception.DuplicateEmailException;
-import com.deloitte.exception.UserNotFoundException;
-import com.deloitte.repository.UserRepository;
-import com.deloitte.response.ApiResponse;
+import java.util.List;
 
 @Service
 @Transactional
-public class UserServiceImpl implements UserService {
+public class ProjectServiceImpl implements ProjectService {
 
     private static final Logger logger =
-            LoggerFactory.getLogger(UserServiceImpl.class);
+            LoggerFactory.getLogger(ProjectServiceImpl.class);
 
-    private final UserRepository userRepository;
+    private final ProjectRepository projectRepository;
     private final IssueServiceClient issueServiceClient;
 
-    public UserServiceImpl(
-            UserRepository userRepository,
+    public ProjectServiceImpl(
+            ProjectRepository projectRepository,
             IssueServiceClient issueServiceClient) {
 
-        this.userRepository = userRepository;
+        this.projectRepository = projectRepository;
         this.issueServiceClient = issueServiceClient;
     }
 
     @Override
-    public UserResponse registerUser(UserRegistrationRequest request) {
+    public ProjectResponse createProject(ProjectRequest request) {
 
-        logger.info("User registration request received");
+        logger.info("Creating new project");
 
-        if (userRepository.existsByEmail(request.getEmail())) {
-            logger.warn("User registration failed: email already exists");
+        validateProjectDates(request);
 
-            throw new DuplicateEmailException(
-                    "Email is already registered: " + request.getEmail());
-        }
+        Project project = new Project(
+                request.getProjectName(),
+                request.getProductOwnerId(),
+                request.getStartDate(),
+                request.getEndDate()
+        );
 
-        User user = new User();
+        Project savedProject = projectRepository.save(project);
 
-        user.setName(request.getName());
-        user.setEmail(request.getEmail());
-        user.setPassword(request.getPassword());
-        user.setProfileImage(request.getProfileImage());
-        user.setRole(request.getRole());
+        logger.info("Project created successfully with ID: {}",
+                savedProject.getProjectId());
 
-        User savedUser = userRepository.save(user);
-
-        logger.info("User registered successfully. User ID: {}",
-                savedUser.getUserId());
-
-        return convertToResponse(savedUser);
+        return convertToResponse(savedProject);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public UserResponse loginUser(UserLoginRequest request) {
+    public List<ProjectResponse> getAllProjects() {
 
-        logger.info("User login request received");
-
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> {
-                    logger.warn("Login failed: user not found");
-                    return new UserNotFoundException(
-                            "User not found with email: " + request.getEmail());
-                });
-
-        if (!user.getPassword().equals(request.getPassword())) {
-            logger.warn("Login failed: invalid credentials");
-            throw new UserNotFoundException("Invalid email or password");
-        }
-
-        if (!user.getName().equals(request.getName())
-                || !user.getRole().equals(request.getRole())) {
-
-            logger.warn("Login failed: invalid login details");
-            throw new UserNotFoundException("Invalid login details");
-        }
-
-        logger.info("User login successful. User ID: {}", user.getUserId());
-
-        return convertToResponse(user);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<UserResponse> getAllUsers() {
-
-        logger.info("Fetching all users");
-
-        return userRepository.findAll()
+        return projectRepository.findAll()
                 .stream()
                 .map(this::convertToResponse)
                 .toList();
@@ -111,58 +70,99 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserResponse getUserById(Long userId) {
+    public ProjectResponse getProjectById(Long projectId) {
 
-        logger.info("Fetching user with ID: {}", userId);
+        Project project = findProjectById(projectId);
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> {
-                    logger.warn("User not found. ID: {}", userId);
-                    return new UserNotFoundException(
-                            "User not found with ID: " + userId);
-                });
+        return convertToResponse(project);
+    }
 
-        return convertToResponse(user);
+    @Override
+    public ProjectResponse updateProject(
+            Long projectId,
+            ProjectRequest request) {
+
+        logger.info("Updating project with ID: {}", projectId);
+
+        Project project = findProjectById(projectId);
+
+        validateProjectDates(request);
+
+        project.setProjectName(request.getProjectName());
+        project.setProductOwnerId(request.getProductOwnerId());
+        project.setStartDate(request.getStartDate());
+        project.setEndDate(request.getEndDate());
+
+        Project updatedProject = projectRepository.save(project);
+
+        logger.info("Project updated successfully with ID: {}", projectId);
+
+        return convertToResponse(updatedProject);
+    }
+
+    @Override
+    public void deleteProject(Long projectId) {
+
+        Project project = findProjectById(projectId);
+
+        projectRepository.delete(project);
+
+        logger.info("Project deleted successfully with ID: {}", projectId);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<Map<String, Object>> getUserIssues(Long userId) {
+    public List<IssueResponse> getIssuesByProjectId(Long projectId) {
 
-        logger.info("Fetching assigned issues for user ID: {}", userId);
+        findProjectById(projectId);
 
-        if (!userRepository.existsById(userId)) {
-            logger.warn("Cannot fetch issues. User not found. ID: {}", userId);
+        logger.info("Fetching issues for project ID: {}", projectId);
 
-            throw new UserNotFoundException(
-                    "User not found with ID: " + userId);
-        }
+        return issueServiceClient.getIssuesByProjectId(projectId);
+    }
 
-        try {
-            ApiResponse<List<Map<String, Object>>> response =
-                    issueServiceClient.getIssuesByAssigneeId(userId);
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProjectResponse> getProjectsByOwnerId(Long ownerId) {
 
-            if (response == null || response.getData() == null) {
-                logger.warn("No issue data returned for user ID: {}", userId);
-                return List.of();
-            }
+        return projectRepository.findByProductOwnerId(ownerId)
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
 
-            return response.getData();
+    private Project findProjectById(Long projectId) {
 
-        } catch (Exception ex) {
-            logger.error("Failed to fetch issues for user ID: {}", userId, ex);
-            throw ex;
+        return projectRepository.findById(projectId)
+                .orElseThrow(() -> {
+                    logger.warn("Project not found with ID: {}", projectId);
+
+                    return new ProjectNotFoundException(
+                            "Project not found with ID: " + projectId
+                    );
+                });
+    }
+
+    private void validateProjectDates(ProjectRequest request) {
+
+        if (request.getStartDate() != null
+                && request.getEndDate() != null
+                && request.getEndDate().isBefore(request.getStartDate())) {
+
+            throw new InvalidProjectException(
+                    "End date cannot be before start date"
+            );
         }
     }
 
-    private UserResponse convertToResponse(User user) {
+    private ProjectResponse convertToResponse(Project project) {
 
-        return new UserResponse(
-                user.getUserId(),
-                user.getName(),
-                user.getEmail(),
-                user.getProfileImage(),
-                user.getRole()
+        return new ProjectResponse(
+                project.getProjectId(),
+                project.getProjectName(),
+                project.getProductOwnerId(),
+                project.getStartDate(),
+                project.getEndDate()
         );
     }
 }
@@ -174,120 +174,161 @@ public class UserServiceImpl implements UserService {
 
 package com.deloitte.controller;
 
-import java.util.List;
-import java.util.Map;
+import com.deloitte.dto.IssueResponse;
+import com.deloitte.dto.ProjectRequest;
+import com.deloitte.dto.ProjectResponse;
+import com.deloitte.response.ApiResponse;
+import com.deloitte.service.ProjectService;
 
 import jakarta.validation.Valid;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import com.deloitte.dto.UserLoginRequest;
-import com.deloitte.dto.UserRegistrationRequest;
-import com.deloitte.dto.UserResponse;
-import com.deloitte.response.ApiResponse;
-import com.deloitte.service.UserService;
+import java.util.List;
 
 @RestController
-@RequestMapping("/api/users")
-public class UserController {
+@RequestMapping("/api/projects")
+public class ProjectController {
 
     private static final Logger logger =
-            LoggerFactory.getLogger(UserController.class);
+            LoggerFactory.getLogger(ProjectController.class);
 
-    private final UserService userService;
+    private final ProjectService projectService;
 
-    public UserController(UserService userService) {
-        this.userService = userService;
+    public ProjectController(ProjectService projectService) {
+        this.projectService = projectService;
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<UserResponse>> registerUser(
-            @Valid @RequestBody UserRegistrationRequest request) {
+    public ResponseEntity<ApiResponse<ProjectResponse>> createProject(
+            @Valid @RequestBody ProjectRequest request) {
 
-        logger.info("Received user registration request");
+        logger.info("Received request to create a project");
 
-        UserResponse user = userService.registerUser(request);
+        ProjectResponse response = projectService.createProject(request);
 
-        ApiResponse<UserResponse> response = new ApiResponse<>(
-                true,
-                "Your account is created successfully",
-                user
-        );
+        logger.info("Project created successfully");
 
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(response);
-    }
-
-    @PostMapping("/login")
-    public ResponseEntity<ApiResponse<UserResponse>> loginUser(
-            @Valid @RequestBody UserLoginRequest request) {
-
-        logger.info("Received user login request");
-
-        UserResponse user = userService.loginUser(request);
-
-        ApiResponse<UserResponse> response = new ApiResponse<>(
-                true,
-                "Login successful",
-                user
-        );
-
-        return ResponseEntity.ok(response);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new ApiResponse<>(
+                        true,
+                        "Project created successfully",
+                        response
+                ));
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<List<UserResponse>>> getAllUsers() {
+    public ResponseEntity<ApiResponse<List<ProjectResponse>>> getAllProjects() {
 
-        logger.info("Received request to fetch all users");
+        logger.info("Fetching all projects");
 
-        List<UserResponse> users = userService.getAllUsers();
+        List<ProjectResponse> projects = projectService.getAllProjects();
 
-        ApiResponse<List<UserResponse>> response = new ApiResponse<>(
-                true,
-                "Users retrieved successfully",
-                users
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Projects retrieved successfully",
+                        projects
+                )
         );
-
-        return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/{userId}")
-    public ResponseEntity<ApiResponse<UserResponse>> getUserById(
-            @PathVariable Long userId) {
+    @GetMapping("/{projectId}")
+    public ResponseEntity<ApiResponse<ProjectResponse>> getProjectById(
+            @PathVariable Long projectId) {
 
-        logger.info("Received request to fetch user ID: {}", userId);
+        logger.info("Fetching project with ID: {}", projectId);
 
-        UserResponse user = userService.getUserById(userId);
+        ProjectResponse project = projectService.getProjectById(projectId);
 
-        ApiResponse<UserResponse> response = new ApiResponse<>(
-                true,
-                "User retrieved successfully",
-                user
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Project retrieved successfully",
+                        project
+                )
         );
-
-        return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/{userId}/issues")
-    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getUserIssues(
-            @PathVariable Long userId) {
+    @PutMapping("/{projectId}")
+    public ResponseEntity<ApiResponse<ProjectResponse>> updateProject(
+            @PathVariable Long projectId,
+            @Valid @RequestBody ProjectRequest request) {
 
-        logger.info("Received request to fetch issues for user ID: {}", userId);
+        logger.info("Updating project with ID: {}", projectId);
 
-        List<Map<String, Object>> issues = userService.getUserIssues(userId);
+        ProjectResponse project =
+                projectService.updateProject(projectId, request);
 
-        ApiResponse<List<Map<String, Object>>> response = new ApiResponse<>(
-                true,
-                "User issues retrieved successfully",
-                issues
+        logger.info("Project updated successfully with ID: {}", projectId);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Project updated successfully",
+                        project
+                )
         );
+    }
 
-        return ResponseEntity.ok(response);
+    @DeleteMapping("/{projectId}")
+    public ResponseEntity<ApiResponse<Void>> deleteProject(
+            @PathVariable Long projectId) {
+
+        logger.info("Deleting project with ID: {}", projectId);
+
+        projectService.deleteProject(projectId);
+
+        logger.info("Project deleted successfully with ID: {}", projectId);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Project deleted successfully",
+                        null
+                )
+        );
+    }
+
+    @GetMapping("/{projectId}/issues")
+    public ResponseEntity<ApiResponse<List<IssueResponse>>> getIssuesByProjectId(
+            @PathVariable Long projectId) {
+
+        logger.info("Fetching issues for project ID: {}", projectId);
+
+        List<IssueResponse> issues =
+                projectService.getIssuesByProjectId(projectId);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Project issues retrieved successfully",
+                        issues
+                )
+        );
+    }
+
+    @GetMapping("/owner/{ownerId}")
+    public ResponseEntity<ApiResponse<List<ProjectResponse>>> getProjectsByOwnerId(
+            @PathVariable Long ownerId) {
+
+        logger.info("Fetching projects for owner ID: {}", ownerId);
+
+        List<ProjectResponse> projects =
+                projectService.getProjectsByOwnerId(ownerId);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Owner projects retrieved successfully",
+                        projects
+                )
+        );
     }
 }
 
@@ -296,17 +337,13 @@ public class UserController {
 
 
 
-
-
 package com.deloitte.exception;
 
-import java.time.LocalDateTime;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import com.deloitte.response.ErrorResponse;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -319,146 +356,74 @@ public class GlobalExceptionHandler {
     private static final Logger logger =
             LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(DuplicateEmailException.class)
-    public ResponseEntity<Map<String, Object>> handleDuplicateEmail(
-            DuplicateEmailException ex) {
+    @ExceptionHandler(ProjectNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleProjectNotFound(
+            ProjectNotFoundException ex) {
 
-        logger.warn("Duplicate email exception: {}", ex.getMessage());
+        logger.warn("Project not found: {}", ex.getMessage());
 
-        return buildErrorResponse(
-                HttpStatus.CONFLICT,
+        ErrorResponse response = new ErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
                 ex.getMessage()
         );
+
+        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
     }
 
-    @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleUserNotFound(
-            UserNotFoundException ex) {
+    @ExceptionHandler(InvalidProjectException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidProject(
+            InvalidProjectException ex) {
 
-        logger.warn("User not found exception: {}", ex.getMessage());
+        logger.warn("Invalid project request: {}", ex.getMessage());
 
-        return buildErrorResponse(
-                HttpStatus.NOT_FOUND,
+        ErrorResponse response = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
                 ex.getMessage()
         );
+
+        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, Object>> handleValidationErrors(
+    public ResponseEntity<ErrorResponse> handleValidationException(
             MethodArgumentNotValidException ex) {
 
-        logger.warn("Request validation failed");
+        String message = ex.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(error -> error.getField() + ": "
+                        + error.getDefaultMessage())
+                .findFirst()
+                .orElse("Invalid request data");
 
-        Map<String, Object> response = new LinkedHashMap<>();
+        logger.warn("Request validation failed: {}", message);
 
-        response.put("timestamp", LocalDateTime.now());
-        response.put("status", HttpStatus.BAD_REQUEST.value());
-        response.put("error", "Validation Failed");
-        response.put(
-                "message",
-                ex.getBindingResult()
-                        .getFieldErrors()
-                        .stream()
-                        .map(error -> error.getField() + ": "
-                                + error.getDefaultMessage())
-                        .toList()
+        ErrorResponse response = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                message
         );
 
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(response);
+        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> handleGeneralException(
+    public ResponseEntity<ErrorResponse> handleGlobalException(
             Exception ex) {
 
-        logger.error("Unexpected application error occurred", ex);
+        logger.error("Unexpected error occurred", ex);
 
-        return buildErrorResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR,
+        ErrorResponse response = new ErrorResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
                 "An unexpected error occurred"
         );
-    }
 
-    private ResponseEntity<Map<String, Object>> buildErrorResponse(
-            HttpStatus status,
-            String message) {
-
-        Map<String, Object> response = new LinkedHashMap<>();
-
-        response.put("timestamp", LocalDateTime.now());
-        response.put("status", status.value());
-        response.put("error", status.getReasonPhrase());
-        response.put("message", message);
-
-        return ResponseEntity
-                .status(status)
-                .body(response);
+        return new ResponseEntity<>(
+                response,
+                HttpStatus.INTERNAL_SERVER_ERROR
+        );
     }
 }
-
-
-
-
-
-
-
-package com.deloitte.client;
-
-import java.util.List;
-import java.util.Map;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpMethod;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
-
-import com.deloitte.response.ApiResponse;
-
-@Component
-public class IssueServiceClient {
-
-    private static final Logger logger =
-            LoggerFactory.getLogger(IssueServiceClient.class);
-
-    private final RestTemplate restTemplate;
-
-    public IssueServiceClient(RestTemplate restTemplate) {
-        this.restTemplate = restTemplate;
-    }
-
-    public ApiResponse<List<Map<String, Object>>> getIssuesByAssigneeId(
-            Long assigneeId) {
-
-        logger.info("Calling IssueService for assignee ID: {}", assigneeId);
-
-        try {
-            ApiResponse<List<Map<String, Object>>> response =
-                    restTemplate.exchange(
-                            "http://IssueService/api/issues/assignee/{assigneeId}",
-                            HttpMethod.GET,
-                            null,
-                            new ParameterizedTypeReference<
-                                    ApiResponse<List<Map<String, Object>>>>() {},
-                            assigneeId
-                    ).getBody();
-
-            logger.info("IssueService response received for assignee ID: {}",
-                    assigneeId);
-
-            return response;
-
-        } catch (Exception ex) {
-            logger.error("IssueService call failed for assignee ID: {}",
-                    assigneeId, ex);
-
-            throw ex;
-        }
-    }
-}
-
-
-
