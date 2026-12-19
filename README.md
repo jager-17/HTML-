@@ -1,184 +1,10 @@
 ```
-package com.deloitte.service;
-
-import com.deloitte.client.IssueServiceClient;
-import com.deloitte.dto.IssueResponse;
-import com.deloitte.dto.ProjectRequest;
-import com.deloitte.dto.ProjectResponse;
-import com.deloitte.entity.Project;
-import com.deloitte.exception.InvalidProjectException;
-import com.deloitte.exception.ProjectNotFoundException;
-import com.deloitte.repository.ProjectRepository;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-
-@Service
-@Transactional
-public class ProjectServiceImpl implements ProjectService {
-
-    private static final Logger logger =
-            LoggerFactory.getLogger(ProjectServiceImpl.class);
-
-    private final ProjectRepository projectRepository;
-    private final IssueServiceClient issueServiceClient;
-
-    public ProjectServiceImpl(
-            ProjectRepository projectRepository,
-            IssueServiceClient issueServiceClient) {
-
-        this.projectRepository = projectRepository;
-        this.issueServiceClient = issueServiceClient;
-    }
-
-    @Override
-    public ProjectResponse createProject(ProjectRequest request) {
-
-        logger.info("Creating new project");
-
-        validateProjectDates(request);
-
-        Project project = new Project(
-                request.getProjectName(),
-                request.getProductOwnerId(),
-                request.getStartDate(),
-                request.getEndDate()
-        );
-
-        Project savedProject = projectRepository.save(project);
-
-        logger.info("Project created successfully with ID: {}",
-                savedProject.getProjectId());
-
-        return convertToResponse(savedProject);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<ProjectResponse> getAllProjects() {
-
-        return projectRepository.findAll()
-                .stream()
-                .map(this::convertToResponse)
-                .toList();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public ProjectResponse getProjectById(Long projectId) {
-
-        Project project = findProjectById(projectId);
-
-        return convertToResponse(project);
-    }
-
-    @Override
-    public ProjectResponse updateProject(
-            Long projectId,
-            ProjectRequest request) {
-
-        logger.info("Updating project with ID: {}", projectId);
-
-        Project project = findProjectById(projectId);
-
-        validateProjectDates(request);
-
-        project.setProjectName(request.getProjectName());
-        project.setProductOwnerId(request.getProductOwnerId());
-        project.setStartDate(request.getStartDate());
-        project.setEndDate(request.getEndDate());
-
-        Project updatedProject = projectRepository.save(project);
-
-        logger.info("Project updated successfully with ID: {}", projectId);
-
-        return convertToResponse(updatedProject);
-    }
-
-    @Override
-    public void deleteProject(Long projectId) {
-
-        Project project = findProjectById(projectId);
-
-        projectRepository.delete(project);
-
-        logger.info("Project deleted successfully with ID: {}", projectId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<IssueResponse> getIssuesByProjectId(Long projectId) {
-
-        findProjectById(projectId);
-
-        logger.info("Fetching issues for project ID: {}", projectId);
-
-        return issueServiceClient.getIssuesByProjectId(projectId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<ProjectResponse> getProjectsByOwnerId(Long ownerId) {
-
-        return projectRepository.findByProductOwnerId(ownerId)
-                .stream()
-                .map(this::convertToResponse)
-                .toList();
-    }
-
-    private Project findProjectById(Long projectId) {
-
-        return projectRepository.findById(projectId)
-                .orElseThrow(() -> {
-                    logger.warn("Project not found with ID: {}", projectId);
-
-                    return new ProjectNotFoundException(
-                            "Project not found with ID: " + projectId
-                    );
-                });
-    }
-
-    private void validateProjectDates(ProjectRequest request) {
-
-        if (request.getStartDate() != null
-                && request.getEndDate() != null
-                && request.getEndDate().isBefore(request.getStartDate())) {
-
-            throw new InvalidProjectException(
-                    "End date cannot be before start date"
-            );
-        }
-    }
-
-    private ProjectResponse convertToResponse(Project project) {
-
-        return new ProjectResponse(
-                project.getProjectId(),
-                project.getProjectName(),
-                project.getProductOwnerId(),
-                project.getStartDate(),
-                project.getEndDate()
-        );
-    }
-}
-
-
-
-
-
-
 package com.deloitte.controller;
 
+import com.deloitte.dto.IssueRequest;
 import com.deloitte.dto.IssueResponse;
-import com.deloitte.dto.ProjectRequest;
-import com.deloitte.dto.ProjectResponse;
 import com.deloitte.response.ApiResponse;
-import com.deloitte.service.ProjectService;
+import com.deloitte.service.IssueService;
 
 import jakarta.validation.Valid;
 
@@ -192,145 +18,381 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/projects")
-public class ProjectController {
+@RequestMapping("/api/issues")
+public class IssueController {
 
     private static final Logger logger =
-            LoggerFactory.getLogger(ProjectController.class);
+            LoggerFactory.getLogger(IssueController.class);
 
-    private final ProjectService projectService;
+    private final IssueService issueService;
 
-    public ProjectController(ProjectService projectService) {
-        this.projectService = projectService;
+    public IssueController(IssueService issueService) {
+        this.issueService = issueService;
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<ProjectResponse>> createProject(
-            @Valid @RequestBody ProjectRequest request) {
+    public ResponseEntity<ApiResponse<IssueResponse>> createIssue(
+            @Valid @RequestBody IssueRequest request) {
 
-        logger.info("Received request to create a project");
+        logger.info("Received request to create issue");
 
-        ProjectResponse response = projectService.createProject(request);
+        IssueResponse response = issueService.createIssue(request);
 
-        logger.info("Project created successfully");
+        logger.info("Issue created successfully with ID: {}", response.getId());
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new ApiResponse<>(
                         true,
-                        "Project created successfully",
+                        "Issue created successfully",
                         response
                 ));
     }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<IssueResponse>> getIssueById(
+            @PathVariable Long id) {
+
+        logger.info("Fetching issue with ID: {}", id);
+
+        IssueResponse response = issueService.getIssueById(id);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Issue retrieved successfully",
+                        response
+                )
+        );
+    }
+
     @GetMapping
-    public ResponseEntity<ApiResponse<List<ProjectResponse>>> getAllProjects() {
+    public ResponseEntity<ApiResponse<List<IssueResponse>>> getAllIssues() {
 
-        logger.info("Fetching all projects");
+        logger.info("Fetching all issues");
 
-        List<ProjectResponse> projects = projectService.getAllProjects();
-
-        return ResponseEntity.ok(
-                new ApiResponse<>(
-                        true,
-                        "Projects retrieved successfully",
-                        projects
-                )
-        );
-    }
-
-    @GetMapping("/{projectId}")
-    public ResponseEntity<ApiResponse<ProjectResponse>> getProjectById(
-            @PathVariable Long projectId) {
-
-        logger.info("Fetching project with ID: {}", projectId);
-
-        ProjectResponse project = projectService.getProjectById(projectId);
+        List<IssueResponse> response = issueService.getAllIssues();
 
         return ResponseEntity.ok(
                 new ApiResponse<>(
                         true,
-                        "Project retrieved successfully",
-                        project
+                        "Issues retrieved successfully",
+                        response
                 )
         );
     }
 
-    @PutMapping("/{projectId}")
-    public ResponseEntity<ApiResponse<ProjectResponse>> updateProject(
-            @PathVariable Long projectId,
-            @Valid @RequestBody ProjectRequest request) {
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<IssueResponse>> updateIssue(
+            @PathVariable Long id,
+            @Valid @RequestBody IssueRequest request) {
 
-        logger.info("Updating project with ID: {}", projectId);
+        logger.info("Received request to update issue with ID: {}", id);
 
-        ProjectResponse project =
-                projectService.updateProject(projectId, request);
+        IssueResponse response = issueService.updateIssue(id, request);
 
-        logger.info("Project updated successfully with ID: {}", projectId);
+        logger.info("Issue updated successfully with ID: {}", id);
 
         return ResponseEntity.ok(
                 new ApiResponse<>(
                         true,
-                        "Project updated successfully",
-                        project
+                        "Issue updated successfully",
+                        response
                 )
         );
     }
 
-    @DeleteMapping("/{projectId}")
-    public ResponseEntity<ApiResponse<Void>> deleteProject(
-            @PathVariable Long projectId) {
-
-        logger.info("Deleting project with ID: {}", projectId);
-
-        projectService.deleteProject(projectId);
-
-        logger.info("Project deleted successfully with ID: {}", projectId);
-
-        return ResponseEntity.ok(
-                new ApiResponse<>(
-                        true,
-                        "Project deleted successfully",
-                        null
-                )
-        );
-    }
-
-    @GetMapping("/{projectId}/issues")
+    @GetMapping("/project/{projectId}")
     public ResponseEntity<ApiResponse<List<IssueResponse>>> getIssuesByProjectId(
             @PathVariable Long projectId) {
 
         logger.info("Fetching issues for project ID: {}", projectId);
 
-        List<IssueResponse> issues =
-                projectService.getIssuesByProjectId(projectId);
+        List<IssueResponse> response =
+                issueService.getIssuesByProjectId(projectId);
 
         return ResponseEntity.ok(
                 new ApiResponse<>(
                         true,
                         "Project issues retrieved successfully",
-                        issues
+                        response
                 )
         );
     }
 
     @GetMapping("/owner/{ownerId}")
-    public ResponseEntity<ApiResponse<List<ProjectResponse>>> getProjectsByOwnerId(
+    public ResponseEntity<ApiResponse<List<IssueResponse>>> getIssuesByOwnerId(
             @PathVariable Long ownerId) {
 
-        logger.info("Fetching projects for owner ID: {}", ownerId);
+        logger.info("Fetching issues created by owner ID: {}", ownerId);
 
-        List<ProjectResponse> projects =
-                projectService.getProjectsByOwnerId(ownerId);
+        List<IssueResponse> response =
+                issueService.getIssuesByOwnerId(ownerId);
 
         return ResponseEntity.ok(
                 new ApiResponse<>(
                         true,
-                        "Owner projects retrieved successfully",
-                        projects
+                        "Owner issues retrieved successfully",
+                        response
+                )
+        );
+    }
+
+    @GetMapping("/assignee/{assigneeId}")
+    public ResponseEntity<ApiResponse<List<IssueResponse>>> getIssuesByAssigneeId(
+            @PathVariable Long assigneeId) {
+
+        logger.info("Fetching issues assigned to user ID: {}", assigneeId);
+
+        List<IssueResponse> response =
+                issueService.getIssuesByAssigneeId(assigneeId);
+
+        return ResponseEntity.ok(
+                new ApiResponse<>(
+                        true,
+                        "Assignee issues retrieved successfully",
+                        response
                 )
         );
     }
 }
+
+
+
+
+package com.deloitte.service;
+
+import com.deloitte.dto.IssueRequest;
+import com.deloitte.dto.IssueResponse;
+import com.deloitte.entity.Issue;
+import com.deloitte.enums.Status;
+import com.deloitte.exception.InvalidIssueException;
+import com.deloitte.exception.IssueNotFoundException;
+import com.deloitte.repository.IssueRepository;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@Service
+public class IssueServiceImpl implements IssueService {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(IssueServiceImpl.class);
+
+    private final IssueRepository issueRepository;
+
+    public IssueServiceImpl(IssueRepository issueRepository) {
+        this.issueRepository = issueRepository;
+    }
+
+    @Override
+    public IssueResponse createIssue(IssueRequest request) {
+
+        validateIssue(request);
+
+        Issue issue = new Issue();
+
+        issue.setSummary(request.getSummary());
+        issue.setDescription(request.getDescription());
+        issue.setProjectId(request.getProjectId());
+        issue.setAssigneeId(request.getAssigneeId());
+        issue.setCreatedBy(request.getCreatedBy());
+        issue.setPriority(request.getPriority());
+
+        issue.setStatus(
+                request.getStatus() != null
+                        ? request.getStatus()
+                        : Status.OPEN
+        );
+
+        issue.setCreatedAt(
+                request.getCreatedAt() != null
+                        ? request.getCreatedAt()
+                        : LocalDate.now()
+        );
+
+        issue.setLastUpdated(LocalDate.now());
+        issue.setSprint(request.getSprint());
+        issue.setStoryPoint(request.getStoryPoint());
+        issue.setTags(request.getTags());
+        issue.setType(request.getType());
+
+        Issue savedIssue = issueRepository.save(issue);
+
+        logger.info("Issue created successfully. Issue ID: {}",
+                savedIssue.getId());
+
+        return convertToResponse(savedIssue);
+    }
+
+    @Override
+    public IssueResponse getIssueById(Long id) {
+
+        Issue issue = issueRepository.findById(id)
+                .orElseThrow(() -> {
+                    logger.warn("Issue not found with ID: {}", id);
+                    return new IssueNotFoundException(
+                            "Issue not found with ID: " + id
+                    );
+                });
+
+        return convertToResponse(issue);
+    }
+
+    @Override
+    public List<IssueResponse> getAllIssues() {
+
+        return issueRepository.findAll()
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+
+    @Override
+    public IssueResponse updateIssue(Long id, IssueRequest request) {
+
+        Issue issue = issueRepository.findById(id)
+                .orElseThrow(() -> {
+                    logger.warn("Cannot update. Issue not found with ID: {}", id);
+                    return new IssueNotFoundException(
+                            "Issue not found with ID: " + id
+                    );
+                });
+
+        if (request.getSummary() != null) {
+            issue.setSummary(request.getSummary());
+        }
+
+        if (request.getDescription() != null) {
+            issue.setDescription(request.getDescription());
+        }
+
+        if (request.getProjectId() != null) {
+            issue.setProjectId(request.getProjectId());
+        }
+
+        if (request.getAssigneeId() != null) {
+            issue.setAssigneeId(request.getAssigneeId());
+        }
+
+        if (request.getPriority() != null) {
+            issue.setPriority(request.getPriority());
+        }
+
+        if (request.getStatus() != null) {
+            issue.setStatus(request.getStatus());
+        }
+
+        if (request.getSprint() != null) {
+            issue.setSprint(request.getSprint());
+        }
+
+        if (request.getStoryPoint() != null) {
+            issue.setStoryPoint(request.getStoryPoint());
+        }
+
+        if (request.getTags() != null) {
+            issue.setTags(request.getTags());
+        }
+
+        if (request.getType() != null) {
+            issue.setType(request.getType());
+        }
+
+        issue.setLastUpdated(LocalDate.now());
+
+        Issue updatedIssue = issueRepository.save(issue);
+
+        logger.info("Issue updated successfully. Issue ID: {}", id);
+
+        return convertToResponse(updatedIssue);
+    }
+
+    @Override
+    public List<IssueResponse> getIssuesByProjectId(Long projectId) {
+
+        return issueRepository.findByProjectId(projectId)
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+
+    @Override
+    public List<IssueResponse> getIssuesByOwnerId(Long ownerId) {
+
+        return issueRepository.findByCreatedBy(ownerId)
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+
+    @Override
+    public List<IssueResponse> getIssuesByAssigneeId(Long assigneeId) {
+
+        return issueRepository.findByAssigneeId(assigneeId)
+                .stream()
+                .map(this::convertToResponse)
+                .toList();
+    }
+
+    private void validateIssue(IssueRequest request) {
+
+        if (request.getSummary() == null ||
+                request.getSummary().isBlank()) {
+
+            logger.warn("Issue validation failed: Summary is missing");
+
+            throw new InvalidIssueException("Summary is required");
+        }
+
+        if (request.getProjectId() == null) {
+            throw new InvalidIssueException("Project ID is required");
+        }
+
+        if (request.getAssigneeId() == null) {
+            throw new InvalidIssueException("Assignee ID is required");
+        }
+
+        if (request.getCreatedBy() == null) {
+            throw new InvalidIssueException(
+                    "Created by user ID is required"
+            );
+        }
+
+        if (request.getPriority() == null) {
+            throw new InvalidIssueException("Priority is required");
+        }
+    }
+
+    private IssueResponse convertToResponse(Issue issue) {
+
+        IssueResponse response = new IssueResponse();
+
+        response.setId(issue.getId());
+        response.setSummary(issue.getSummary());
+        response.setDescription(issue.getDescription());
+        response.setProjectId(issue.getProjectId());
+        response.setAssigneeId(issue.getAssigneeId());
+        response.setCreatedBy(issue.getCreatedBy());
+        response.setPriority(issue.getPriority());
+        response.setStatus(issue.getStatus());
+        response.setCreatedAt(issue.getCreatedAt());
+        response.setLastUpdated(issue.getLastUpdated());
+        response.setSprint(issue.getSprint());
+        response.setStoryPoint(issue.getStoryPoint());
+        response.setTags(issue.getTags());
+        response.setType(issue.getType());
+
+        return response;
+    }
+}
+
+
+
 
 
 
@@ -356,34 +418,34 @@ public class GlobalExceptionHandler {
     private static final Logger logger =
             LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(ProjectNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleProjectNotFound(
-            ProjectNotFoundException ex) {
+    @ExceptionHandler(IssueNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleIssueNotFound(
+            IssueNotFoundException ex) {
 
-        logger.warn("Project not found: {}", ex.getMessage());
+        logger.warn("Issue not found: {}", ex.getMessage());
 
-        ErrorResponse response = new ErrorResponse(
+        ErrorResponse error = new ErrorResponse(
                 HttpStatus.NOT_FOUND.value(),
-                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                "Issue Not Found",
                 ex.getMessage()
         );
 
-        return new ResponseEntity<>(response, HttpStatus.NOT_FOUND);
+        return new ResponseEntity<>(error, HttpStatus.NOT_FOUND);
     }
 
-    @ExceptionHandler(InvalidProjectException.class)
-    public ResponseEntity<ErrorResponse> handleInvalidProject(
-            InvalidProjectException ex) {
+    @ExceptionHandler(InvalidIssueException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidIssue(
+            InvalidIssueException ex) {
 
-        logger.warn("Invalid project request: {}", ex.getMessage());
+        logger.warn("Invalid issue request: {}", ex.getMessage());
 
-        ErrorResponse response = new ErrorResponse(
+        ErrorResponse error = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(),
-                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                "Invalid Issue",
                 ex.getMessage()
         );
 
-        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -393,36 +455,37 @@ public class GlobalExceptionHandler {
         String message = ex.getBindingResult()
                 .getFieldErrors()
                 .stream()
-                .map(error -> error.getField() + ": "
-                        + error.getDefaultMessage())
+                .map(error ->
+                        error.getField() + ": " + error.getDefaultMessage()
+                )
                 .findFirst()
-                .orElse("Invalid request data");
+                .orElse("Validation failed");
 
         logger.warn("Request validation failed: {}", message);
 
-        ErrorResponse response = new ErrorResponse(
+        ErrorResponse error = new ErrorResponse(
                 HttpStatus.BAD_REQUEST.value(),
-                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                "Validation Error",
                 message
         );
 
-        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        return new ResponseEntity<>(error, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGlobalException(
             Exception ex) {
 
-        logger.error("Unexpected error occurred", ex);
+        logger.error("Unexpected application error occurred", ex);
 
-        ErrorResponse response = new ErrorResponse(
+        ErrorResponse error = new ErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
-                "An unexpected error occurred"
+                "Internal Server Error",
+                ex.getMessage()
         );
 
         return new ResponseEntity<>(
-                response,
+                error,
                 HttpStatus.INTERNAL_SERVER_ERROR
         );
     }
