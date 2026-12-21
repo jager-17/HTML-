@@ -1,64 +1,37 @@
-
 ```
-spring.application.name=APIGateway
-server.port=8080
+package com.example.apigateway.config;
 
-# Eureka Client Configuration
-eureka.client.service-url.defaultZone=http://localhost:8761/eureka/
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
 
-# ==============================
-# API GATEWAY ROUTES
-# ==============================
+@Configuration
+public class CorsConfig {
 
-# Issue Service
-spring.cloud.gateway.server.webmvc.routes[0].id=IssueService
-spring.cloud.gateway.server.webmvc.routes[0].uri=lb://ISSUESERVICE
-spring.cloud.gateway.server.webmvc.routes[0].predicates[0]=Path=/api/issues/**
+    @Bean
+    public CorsFilter corsFilter() {
 
-# Project Service
-spring.cloud.gateway.server.webmvc.routes[1].id=ProjectService
-spring.cloud.gateway.server.webmvc.routes[1].uri=lb://PROJECTSERVICE
-spring.cloud.gateway.server.webmvc.routes[1].predicates[0]=Path=/api/projects/**
+        CorsConfiguration config = new CorsConfiguration();
 
-# User Service
-spring.cloud.gateway.server.webmvc.routes[2].id=UserService
-spring.cloud.gateway.server.webmvc.routes[2].uri=lb://USERSERVICE
-spring.cloud.gateway.server.webmvc.routes[2].predicates[0]=Path=/api/users/**
+        config.addAllowedOriginPattern("*");
+        config.addAllowedHeader("*");
+        config.addAllowedMethod("*");
+        config.setAllowCredentials(false);
 
-# ==============================
-# SWAGGER CONFIGURATION
-# ==============================
+        UrlBasedCorsConfigurationSource source =
+                new UrlBasedCorsConfigurationSource();
 
-springdoc.swagger-ui.enabled=true
-springdoc.swagger-ui.path=/swagger-ui.html
+        source.registerCorsConfiguration("/**", config);
 
-springdoc.swagger-ui.urls[0].name=Issue Service
-springdoc.swagger-ui.urls[0].url=/v3/api-docs/issues
+        return new CorsFilter(source);
+    }
+}
 
-springdoc.swagger-ui.urls[1].name=Project Service
-springdoc.swagger-ui.urls[1].url=/v3/api-docs/projects
 
-springdoc.swagger-ui.urls[2].name=User Service
-springdoc.swagger-ui.urls[2].url=/v3/api-docs/users
 
-# ==============================
-# SWAGGER API DOCS ROUTES
-# ==============================
 
-# Issue Service OpenAPI
-spring.cloud.gateway.server.webmvc.routes[3].id=Issue-OpenAPI
-spring.cloud.gateway.server.webmvc.routes[3].uri=lb://ISSUESERVICE
-spring.cloud.gateway.server.webmvc.routes[3].predicates[0]=Path=/v3/api-docs/issues
-spring.cloud.gateway.server.webmvc.routes[3].filters[0]=SetPath=/v3/api-docs
 
-# Project Service OpenAPI
-spring.cloud.gateway.server.webmvc.routes[4].id=Project-OpenAPI
-spring.cloud.gateway.server.webmvc.routes[4].uri=lb://PROJECTSERVICE
-spring.cloud.gateway.server.webmvc.routes[4].predicates[0]=Path=/v3/api-docs/projects
-spring.cloud.gateway.server.webmvc.routes[4].filters[0]=SetPath=/v3/api-docs
 
-# User Service OpenAPI
-spring.cloud.gateway.server.webmvc.routes[5].id=User-OpenAPI
-spring.cloud.gateway.server.webmvc.routes[5].uri=lb://USERSERVICE
-spring.cloud.gateway.server.webmvc.routes[5].predicates[0]=Path=/v3/api-docs/users
-spring.cloud.gateway.server.webmvc.routes[5].filters[0]=SetPath=/v3/api-docs
+spring.cloud.gateway.server.webmvc.globalcors.add-to-simple-url-handler-mapping=true
