@@ -1,22 +1,56 @@
+
 ```
-package com.deloitte;
+import React, { useState } from "react";
 
-import java.util.List;
+function User5() {
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+    const [issues, setIssues] = useState([]);
+    const [message, setMessage] = useState("");
 
-import io.swagger.v3.oas.models.OpenAPI;
-import io.swagger.v3.oas.models.servers.Server;
+    // GET
+    const getIssues = async () => {
+        const response = await fetch("http://localhost:8080/api/issues");
+        const data = await response.json();
 
-@Configuration
-public class OpenApiConfig {
+        setIssues(data);
+        setMessage("GET successful");
+    };
 
-    @Bean
-    public OpenAPI customOpenAPI() {
-        return new OpenAPI()
-                .servers(List.of(
-                    new Server().url("http://localhost:8080")
-                ));
-    }
+    // POST
+    const createIssue = async () => {
+        const response = await fetch("http://localhost:8080/api/issues", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                summary: "Testing from React",
+                description: "Test issue",
+                projectId: 1,
+                assigneeId: 1,
+                createdBy: 1,
+                priority: "HIGH",
+                status: "OPEN",
+                type: "BUG"
+            })
+        });
+
+        const data = await response.json();
+        setMessage(JSON.stringify(data));
+    };
+
+    return (
+        <div>
+            <h2>Issue API Testing</h2>
+
+            <button onClick={getIssues}>GET Issues</button>
+            <button onClick={createIssue}>POST Issue</button>
+
+            <p>{message}</p>
+
+            <pre>{JSON.stringify(issues, null, 2)}</pre>
+        </div>
+    );
 }
+
+export default User5;
